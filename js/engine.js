@@ -13,8 +13,10 @@
     { id: "strong", min: 85, name: "Strong", line: "The basics are in place. Keep them that way and check again in six months." },
     { id: "solid", min: 65, name: "Solid", line: "You have a good base, with a few gaps worth closing." },
     { id: "building", min: 40, name: "Getting there", line: "Some protection is in place, but important gaps are open." },
-    { id: "risk", min: 0, name: "At risk", line: "Common attacks would probably work today. The first fixes below make the biggest difference." },
+    { id: "risk", min: 0, name: "At risk", line: "Common attacks would probably work today. The first fixes make the biggest difference." },
   ];
+  /* From this many “Not sure” answers, the result says more about what is unknown than what is missing. */
+  const MANY_UNSURE = 4;
   /* Used when the number alone would earn more than the essentials allow. */
   const HELD_LINE = {
     building: "Much is in place, but at least one essential is missing, and that is what attackers look for.",
@@ -68,7 +70,8 @@
     const held = index > byScore;
     return {
       id: band.id, name: band.name, line: held ? HELD_LINE[band.id] : band.line,
-      held, heldBy: held ? (missing.length ? missing : partial).map((q) => q.id) : [],
+      held, wouldBe: BANDS[byScore].name, heldFor: missing.length ? "missing" : "partly",
+      heldBy: held ? (missing.length ? missing : partial).map((q) => q.id) : [],
     };
   }
 
@@ -92,7 +95,9 @@
     const answers = cleanAnswers(questions, rawAnswers);
     const total = tally(questions, answers);
     const score = percent(total);
-    const fixes = rankFixes(questions, answers);
+    /* What each fix adds to the score out of 100, to the nearest half point. */
+    const fixes = rankFixes(questions, answers)
+      .map((f) => ({ ...f, worth: Math.round((f.gain / total.possible) * 200) / 2 }));
     const top = fixes.slice(0, 3);
     const after = { ...answers };
     for (const f of top) after[f.id] = "yes";
@@ -108,6 +113,7 @@
       scoreAfterTop: percent(tally(questions, after)),
       strengths: questions.filter((q) => answers[q.id] === "yes").map((q) => q.id),
       unsure: questions.filter((q) => answers[q.id] === "unsure").map((q) => q.id),
+      manyUnsure: questions.filter((q) => answers[q.id] === "unsure").length >= MANY_UNSURE,
     };
   }
 

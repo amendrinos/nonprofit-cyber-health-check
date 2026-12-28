@@ -35,11 +35,32 @@
   /** Shows a result on the button itself for a moment, and to screen readers. */
   function flash(button, message) {
     const label = button.querySelector("span");
-    button.dataset.label = button.dataset.label || label.textContent;
+    button.label = button.label || [...label.childNodes];
     label.textContent = message;
     say(message);
-    clearTimeout(button.flashTimer);
-    button.flashTimer = setTimeout(() => { label.textContent = button.dataset.label; }, 2500);
+    clearTimeout(button.timer);
+    button.timer = setTimeout(() => label.replaceChildren(...button.label), 2500);
+  }
+
+  /** A button that needs a second, separate press. A double-click does not count as two. */
+  function twoStep(id, kind, text, question, action) {
+    const label = h("span", null, text);
+    let armedAt = 0;
+    return h("button", {
+      type: "button", class: `button ${kind}`, id,
+      onclick: () => {
+        const now = Date.now();
+        if (armedAt && now - armedAt < 600) return;
+        if (armedAt) {
+          action();
+          return;
+        }
+        armedAt = now;
+        label.textContent = question;
+        say(question);
+        setTimeout(() => { armedAt = 0; label.textContent = text; }, 6000);
+      },
+    }, label);
   }
 
   /* ---------- questions ---------- */
@@ -56,6 +77,9 @@
       ["yes", q.options.yes], ["partly", q.options.partly], ["no", q.options.no],
       ["unsure", "Not sure"], ...(q.options.na ? [["na", q.options.na]] : []),
     ];
+    const complete = engine.isComplete(QUESTIONS, state.answers);
+    const finishing = last && [-1, current].includes(reachable);
+    const finder = h("p", { class: "finder", id: "q-finder", role: "status" }, answer === "unsure" && `To find out: ${q.find}`);
     const error = h("p", { class: "error", id: "q-error", hidden: true }, "Choose an answer to continue. If you do not know, choose “Not sure”.");
 
     const form = h("form", { novalidate: true, onsubmit: next },
@@ -64,14 +88,15 @@
         h("legend", null, h("h1", { tabindex: "-1" }, q.ask)),
         h("p", { class: "hint", id: "q-hint" }, q.hint),
         h("div", { class: "options" }, options.map(([value, label]) => {
-          const input = h("input", { type: "radio", name: "answer", id: `a-${value}`, value, onchange: () => choose(q, value, error) });
+          const input = h("input", { type: "radio", name: "answer", id: `a-${value}`, value, onchange: () => choose(q, value, error, finder) });
           input.checked = answer === value;
           return h("label", { class: `option${value === "unsure" || value === "na" ? " minor" : ""}` }, input, h("span", null, label));
         })),
-        error),
+        finder, error),
       h("div", { class: "move" },
         h("button", { type: "button", class: "button quiet", onclick: back }, icon("back"), current === 0 ? "Leave" : "Back"),
-        h("button", { type: "submit", class: "button primary big" }, last || firstOpenAfterThis() === -1 ? "See my report" : "Next", icon("arrow"))),
+        complete && !last && h("button", { type: "button", class: "button quiet", id: "to-report", onclick: finish }, "See my report"),
+        h("button", { type: "submit", class: "button primary big" }, finishing ? "See my report" : "Next", icon("arrow"))),
       h("div", { class: "context" },
         h("section", null, h("h2", null, "Why it matters"), h("p", null, q.why)),
         h("section", null, h("h2", null, "How to find out"), h("p", null, q.find))));
@@ -96,19 +121,24 @@
     $("view-check").replaceChildren(h("div", { class: "wrap" }, bar, h("div", { class: "check" }, rail, form)));
   }
 
-  function firstOpenAfterThis() {
-    return QUESTIONS.findIndex((q, i) => i !== current && !state.answers[q.id]);
-  }
-
-  function choose(q, value, error) {
+  function choose(q, value, error, finder) {
+    /* A gap that comes back is not "done" any more. */
+    const wasFixed = ["yes", "na"].includes(state.answers[q.id]);
+    if (wasFixed && !["yes", "na"].includes(value)) reopen(q.id);
     state.answers[q.id] = value;
     error.hidden = true;
+    finder.textContent = value === "unsure" ? `To find out: ${q.find}` : "";
     $("view-check").querySelector("fieldset").removeAttribute("aria-invalid");
     if (state.finished) record();
     else save();
     const bar = $("view-check").querySelector(".progress");
     bar.setAttribute("aria-valuenow", engine.answered(QUESTIONS, state.answers));
     bar.querySelector(".now").classList.add("done");
+  }
+
+  function reopen(id) {
+    const p = state.plan[id];
+    if (p && p.status === "done") Object.assign(p, { status: "todo", due: "" });
   }
 
   function go(index) {
@@ -128,8 +158,9 @@
       say(error.textContent);
       return;
     }
-    if (engine.isComplete(QUESTIONS, state.answers)) finish();
-    else go(current < QUESTIONS.length - 1 ? current + 1 : firstOpen());
+    if (current < QUESTIONS.length - 1) go(current + 1);
+    else if (engine.isComplete(QUESTIONS, state.answers)) finish();
+    else go(firstOpen());
   }
 
   function back() {
@@ -146,7 +177,8 @@
   }
 
   function finish() {
-    record();
+    /* Later changes are recorded as they are made, so looking again does not re-date the report. */
+    if (!state.finished) record();
     location.hash = "#report";
   }
 
@@ -164,7 +196,7 @@
     return [who, how].filter(Boolean).join(". ");
   }
 
-  function fixItem(target, fix, rank, onChange) {
+  function fixItem(target, fix, rank, onChange, isSample) {
     const q = questionById.get(fix.id);
     const p = target.plan[q.id] || { owner: "", due: "", status: "todo" };
     const field = (label, control) => h("label", { class: "field" }, h("span", null, label), control);
@@ -181,7 +213,7 @@
     status.value = p.status;
 
     return h("li", { class: "fix" },
-      h("details", { open: rank <= 3 },
+      h("details", { open: rank <= (matchMedia("(max-width: 600px)").matches ? 1 : 3), "data-fix": q.id },
         h("summary", null,
           h("span", { class: "rank" }, rank),
           h("span", { class: "fix-title" },
@@ -198,13 +230,14 @@
             h("ol", { class: "steps" }, q.fix.steps.map((s) => h("li", null, s))),
             q.fix.guides.length > 0 && h("div", { class: "guides" }, h("h4", null, "Step-by-step guides"), h("ul", null, q.fix.guides.map((g) => h("li", null, link(g))))),
             h("div", { class: "own" },
-              field("Owner", h("input", { type: "text", id: `owner-${q.id}`, maxlength: storage.LIMITS.owner, value: p.owner, autocomplete: "off", placeholder: "Name or role", oninput: update("owner") })),
+              field("Who will do it", h("input", { type: "text", id: `owner-${q.id}`, maxlength: storage.LIMITS.owner, value: p.owner, autocomplete: "off", placeholder: "Name or role", oninput: update("owner") })),
               field("Target date", h("input", { type: "date", id: `due-${q.id}`, value: p.due, "data-blank": !p.due, onchange: update("due") })),
               field("Status", status))),
           h("dl", { class: "facts-list" },
             h("div", null, h("dt", null, "Cost"), h("dd", null, q.fix.cost)),
             h("div", null, h("dt", null, "Good person for it"), h("dd", null, q.fix.who)),
-            h("div", null, h("dt", null, "Worth"), h("dd", null, `${fix.gain} ${fix.gain === 1 ? "point" : "points"}`))))));
+            h("div", null, h("dt", null, "Worth"), h("dd", null, `${fix.worth} ${fix.worth === 1 ? "point" : "points"}`)),
+            !isSample && h("div", { class: "revisit" }, h("button", { type: "button", class: "linklike", onclick: () => { jump = QUESTIONS.indexOf(q); location.hash = "#check"; } }, "Change this answer"))))));
   }
 
   function historyChart(history) {
@@ -224,13 +257,12 @@
     const top = result.fixes.slice(0, 3);
     const rest = result.fixes.slice(3);
     const used = engine.VALUES.filter((v) => Object.values(result.answers).includes(v));
-    const names = (ids) => report.list(ids.map((id) => questionById.get(id).name.toLowerCase()));
     const keep = isSample ? () => {} : save;
 
     const doneCount = h("p", { class: "done-count" });
     const refresh = () => {
       const done = result.fixes.filter((f) => (target.plan[f.id] || {}).status === "done").length;
-      doneCount.replaceChildren(done === 0 ? "Give each fix an owner and a date, then work from the top." : `${done} of ${result.fixes.length} done. `);
+      doneCount.replaceChildren(done === 0 ? "This week: choose who will do the first fix, set a date, and send them this report." : `${done} of ${result.fixes.length} done. `);
       if (done > 0 && !isSample) doneCount.append(h("a", { href: "#check" }, "Update your answers"), " to refresh the score.");
       keep();
     };
@@ -244,9 +276,9 @@
     const payload = () => ({ org: target.org.trim(), date, result, questions: QUESTIONS, plan: target.plan });
 
     const tools = h("div", { class: "tools" },
-      h("button", { type: "button", class: "button", id: "print", onclick: () => window.print() }, icon("print"), h("span", null, "Print or save as PDF")),
-      h("button", { type: "button", class: "button", id: "copy", onclick: async (e) => { const b = e.currentTarget; flash(b, (await copy(report.summary(payload()))) ? "Copied" : "Could not copy"); } }, icon("copy"), h("span", null, "Copy summary")),
-      result.fixes.length > 0 && h("button", { type: "button", class: "button", id: "csv", onclick: (e) => { download(`cyber-action-plan-${date}.csv`, "text/csv;charset=utf-8", report.planCsv(payload())); flash(e.currentTarget, "Downloaded"); } }, icon("sheet"), h("span", null, "Download plan")));
+      h("button", { type: "button", class: "button", id: "print", onclick: () => window.print() }, icon("print"), h("span", null, "Print", h("span", { class: "long" }, " or save as PDF"))),
+      h("button", { type: "button", class: "button", id: "copy", onclick: async (e) => { const b = e.currentTarget; flash(b, (await copy(report.summary(payload()))) ? "Copied" : "Could not copy"); } }, icon("copy"), h("span", null, "Copy", h("span", { class: "long" }, " summary"))),
+      result.fixes.length > 0 && h("button", { type: "button", class: "button", id: "csv", onclick: (e) => { download(`cyber-action-plan-${date}.csv`, "text/csv;charset=utf-8", report.planCsv(payload())); flash(e.currentTarget, "Downloaded"); } }, icon("sheet"), h("span", null, "Download", h("span", { class: "long" }, " plan"))));
 
     const earlier = target.history.filter((x) => x.date < date).pop();
     const change = earlier && result.score - earlier.score;
@@ -258,14 +290,14 @@
           h("h1", { tabindex: "-1" }, "Cyber health report"),
           h("label", { class: "org" }, h("span", { class: "sr" }, "Organization name"), orgInput), printedOrg,
           h("p", { class: "date" }, report.longDate(date)),
-          h("p", { class: "confidential" }, "Confidential. This report lists security gaps. Share it only with people who will help fix them.")),
+          h("p", { class: "confidential" }, "Confidential. This report lists security gaps. Self-assessment, not an audit or professional advice.")),
         tools),
       h("div", { class: "result-main" },
         h("p", { class: "number" }, h("strong", null, result.score), h("span", null, "out of 100")),
         h("div", { class: "verdict" },
           h("p", { class: "band-name" }, result.band.name),
-          h("p", null, result.band.line),
-          result.band.held && h("p", { class: "held" }, `The rating is held at “${result.band.name}” until this is fully in place: ${names(result.band.heldBy)}.`),
+          h("p", null, report.verdict(result)),
+          result.band.held && h("p", { class: "held" }, report.heldReason(result, QUESTIONS)),
           change !== undefined && h("p", null, change === 0 ? `No change since ${report.longDate(earlier.date)}.` : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} ${Math.abs(change) === 1 ? "point" : "points"} since ${report.longDate(earlier.date)}.`)),
         h("div", { class: "scale-box" }, scale(result, engine.BANDS),
           top.length > 0 && h("p", null, `${top.length === 1 ? "Closing the last gap" : `Finishing the first ${top.length === 2 ? "two" : "three"} fixes`} would bring you to ${result.scoreAfterTop}.`)))));
@@ -274,13 +306,21 @@
       h("div", { class: "heading" }, h("h2", null, "Where the points went"), h("p", null, "Each block is one question. Wider blocks carry more points.")),
       areaRows(result, QUESTIONS, report.ANSWER), legend(report.ANSWER, used));
 
+    const askHelper = result.manyUnsure && h("section", { class: "wrap ask" }, h("div", null,
+      h("h2", null, `Find out the ${result.unsure.length} you were not sure about`),
+      h("p", null, "They count as gaps for now. Copy them into an email to whoever looks after your computers, then update your answers."),
+      h("button", { type: "button", class: "button", id: "copy-unsure", onclick: async (e) => { const b = e.currentTarget; flash(b, (await copy(report.unknowns(result, QUESTIONS))) ? "Copied" : "Could not copy"); } }, icon("copy"), h("span", null, "Copy these questions"))));
+
+    const glance = top.length > 0 && h("section", { class: "glance" }, h("h2", null, top.length === 1 ? "Fix this first" : "Fix these first"),
+      h("ol", null, top.map((f) => h("li", null, questionById.get(f.id).fix.title))));
+
     const plan = result.fixes.length
       ? h("section", { class: "wrap plan" },
         h("div", { class: "heading" }, h("h2", null, top.length === 1 ? "Fix this first" : "Fix these first"), doneCount),
-        h("ol", { class: "fixes" }, top.map((f, i) => fixItem(target, f, i + 1, refresh))),
+        h("ol", { class: "fixes" }, top.map((f, i) => fixItem(target, f, i + 1, refresh, isSample))),
         rest.length > 0 && h("div", { class: "heading then" }, h("h2", null, "Then work through these"), h("p", null, "Open a fix to see its steps. Any that are open are included when you print.")),
-        rest.length > 0 && h("ol", { class: "fixes" }, rest.map((f, i) => fixItem(target, f, i + 4, refresh))))
-      : h("section", { class: "wrap plan" }, h("h2", null, "Nothing left to fix"), h("p", null, "Every check that applies to you is in place. Set a reminder to run this again in six months, or when people, systems or suppliers change."));
+        rest.length > 0 && h("ol", { class: "fixes" }, rest.map((f, i) => fixItem(target, f, i + 4, refresh, isSample))))
+      : h("section", { class: "wrap plan" }, h("h2", null, "No gaps in these 15 checks"), h("p", null, "Every one that applies to you is in place. Set a reminder to run this again in six months, or when people, systems or suppliers change."));
 
     const strengths = result.strengths.length > 0 && h("section", null,
       h("h2", null, "Already in place"),
@@ -290,41 +330,30 @@
       h("h2", null, "Free and low-cost help"),
       h("ul", null, HELP.map((x) => h("li", null, h("h3", null, link(x)), h("p", null, x.what)))));
 
-    let armed = false;
-    const removeLabel = h("span", null, "Delete my answers from this device");
-    const remove = h("button", {
-      type: "button", class: "button danger", id: "delete",
-      onclick: () => {
-        if (!armed) {
-          armed = true;
-          removeLabel.textContent = "Select again to delete everything";
-          say(removeLabel.textContent);
-          setTimeout(() => { armed = false; removeLabel.textContent = "Delete my answers from this device"; }, 6000);
-          return;
-        }
-        store.clear();
-        state = storage.empty();
-        current = 0;
-        location.hash = "#home";
-        say("Your answers were deleted from this device.");
-      },
-    }, removeLabel);
+    const remove = twoStep("delete", "danger", "Delete my answers from this device", "Select again to delete everything", () => {
+      store.clear();
+      state = storage.empty();
+      current = 0;
+      location.hash = "#home";
+      say("Your answers were deleted from this device.");
+    });
 
     const after = h("section", { class: "after" },
       h("h2", null, "Keep this report private"),
-      h("p", null, "It lists your weak spots. Share it only with people who will help fix them. This is a self-assessment, not an audit or professional advice."),
+      h("p", null, "It lists your weak spots. Share it with your board, your team and the people who help with your IT. Do not post it or pass it on more widely. This is a self-assessment, not an audit or professional advice."),
       !isSample && h("div", { class: "tools" },
         h("a", { class: "button", href: "#check" }, "Change my answers"),
-        h("button", { type: "button", class: "button", id: "again", onclick: startAgain }, "Start a new check"),
+        twoStep("again", "", "Start a new check", "Select again to clear your answers", startAgain),
         remove));
 
-    $("view-report").replaceChildren(head, breakdown, plan,
-      h("div", { class: "pale band" }, h("div", { class: "wrap endnotes" },
+    $("view-report").replaceChildren(head, breakdown, ...[glance, askHelper].filter(Boolean), plan,
+      h("div", { class: `pale band${strengths || target.history.length > 1 ? "" : " screen-only"}` }, h("div", { class: "wrap endnotes" },
         h("div", null, strengths, target.history.length > 1 && historyChart(target.history), after), help)));
   }
 
   /** Clears the answers but keeps the plan, the name and past scores. */
   function startAgain() {
+    QUESTIONS.forEach((q) => reopen(q.id));
     state.answers = {};
     state.finished = "";
     current = 0;
@@ -367,7 +396,7 @@
       h("ul", { class: "sources" }, QUESTIONS.filter((q) => q.area === a.id).map((q) => h("li", null,
         h("div", null, h("strong", null, q.name), q.essential && [" ", h("span", { class: "tag" }, "Essential")], h("span", { class: "pts" }, `${q.points} points`)),
         h("p", null, q.goal ? `CISA performance goal: ${q.goal}.` : "No matching CISA performance goal.", q.csf && ` NIST CSF 2.0: ${q.csf}.`),
-        h("ul", null, q.sources.map((s) => h("li", null, link(SOURCES[s]))))))))));
+        h("ul", null, q.sources.map((s) => h("li", null, link({ url: SOURCES[s].url, name: SOURCES[s].short || SOURCES[s].name }))))))))));
   }
 
   /* ---------- navigation ---------- */
@@ -382,18 +411,20 @@
 
   const ROUTES = { home: "home", check: "check", report: "report", sample: "report", about: "about", incident: "incident" };
   let shown = null;
+  let jump = null;
 
-  function show() {
+  /** Draws the current address. Quiet means another tab changed something: keep the reader's place. */
+  function show(quiet = false) {
     let route = location.hash.slice(1);
-    if (route === "main") return;
-    if (!ROUTES[route]) route = "home";
+    if (!Object.prototype.hasOwnProperty.call(ROUTES, route)) route = "home";
     if (route === "report" && !state.finished) {
       history.replaceState(null, "", "#check");
       route = "check";
     }
     if (route === "check") {
-      const open = firstOpen();
-      current = open === -1 ? 0 : open;
+      if (jump !== null) current = jump;
+      else if (!quiet) current = Math.max(firstOpen(), 0);
+      jump = null;
       renderCheck();
     }
     if (route === "report") renderReport(state, false);
@@ -415,7 +446,7 @@
       if (a.getAttribute("href") === `#${route}`) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
-    if (shown !== null) focusHeading(view);
+    if (shown !== null && !quiet) focusHeading(view);
     shown = route;
   }
 
@@ -423,11 +454,24 @@
   window.addEventListener("storage", (e) => {
     if (e.key !== storage.KEY && e.key !== null) return;
     state = store.load();
-    if (shown === "check" || shown === "report") show();
+    const active = document.activeElement && document.activeElement.id;
+    const top = window.scrollY;
+    const open = new Set([...document.querySelectorAll("[data-fix][open]")].map((d) => d.dataset.fix));
+    if (shown === "sample") return;
+    show(true);
+    if (shown === "report") document.querySelectorAll("[data-fix]").forEach((d) => { d.open = open.has(d.dataset.fix); });
+    if (active && $(active)) $(active).focus({ preventScroll: true });
+    window.scrollTo(0, top);
+  });
+
+  /* The address holds the screen, so the skip link moves focus without changing it. */
+  document.querySelector(".skip").addEventListener("click", (e) => {
+    e.preventDefault();
+    $("main").focus();
   });
 
   renderHome();
   renderAbout();
-  window.addEventListener("hashchange", show);
+  window.addEventListener("hashchange", () => show());
   show();
 })();

@@ -27,6 +27,7 @@ test("a question that does not apply is left out and the rest scale to 100", () 
   const r = run(all("yes", { network: "na", dmarc: "na" }));
   assert.equal(r.score, 100);
   assert.equal(r.possible, 94);
+  assert.equal(run(all("yes", { network: "na", dmarc: "na", "mfa-email": "no" })).fixes[0].worth, 13, "worth is out of 100, to the nearest half");
   assert.ok(!r.fixes.some((f) => f.id === "network"));
   assert.equal(run(all("no", { network: "na", dmarc: "yes" })).score, Math.round((3 / 97) * 100));
 });
@@ -95,4 +96,9 @@ test("junk answers are dropped, including inherited names", () => {
   assert.deepEqual(cleanAnswers(QUESTIONS, { updates: "YES", backups: 1, constructor: "yes", nope: "yes" }), {});
   assert.deepEqual(cleanAnswers(QUESTIONS, Object.create({ updates: "yes" })), {});
   assert.equal(isComplete(QUESTIONS, {}), false);
+});
+
+test("many unknowns are flagged at four", () => {
+  assert.equal(run(all("yes", { data: "unsure", owner: "unsure", plan: "unsure" })).manyUnsure, false);
+  assert.equal(run(all("yes", { data: "unsure", owner: "unsure", plan: "unsure", dmarc: "unsure" })).manyUnsure, true);
 });

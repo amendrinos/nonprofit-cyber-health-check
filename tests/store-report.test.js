@@ -70,7 +70,7 @@ test("the summary says the score, the first fixes, owners and what is left", () 
   const text = report.summary({ org: "Test Pantry", date: "2026-12-28", result, questions: QUESTIONS, plan: SAMPLE.plan });
   assert.match(text, /^Cyber health report for Test Pantry, December 28, 2026/);
   assert.match(text, /Score: 55 out of 100. Rating: Getting there\./);
-  assert.match(text, /1\. Require a second step to sign in to email .*Owner: Office manager\. Due: January 15, 2027\./);
+  assert.match(text, /1\. Require a second step to sign in to email .*Who: Office manager\. Due: January 15, 2027\./);
   assert.match(text, /the score would be 74/);
   assert.match(text, /7 more fixes are in the full report/);
 });
@@ -90,4 +90,20 @@ test("the spreadsheet has one row per fix and neutralizes formulas", () => {
   assert.equal(csv.split("\r\n").length, result.fixes.length + 2);
   for (const s of ["=1", "+1", "-1", "@x", " =1", "\t=1"]) assert.ok(report.cell(s).startsWith(`"'`), s);
   assert.equal(report.cell("Sam"), '"Sam"');
+});
+
+test("a held rating is explained by the essentials that hold it", () => {
+  const why = (changes) => report.heldReason(engine.assess(AREAS, QUESTIONS, { ...complete, ...changes }), QUESTIONS);
+  assert.equal(why({}), "");
+  assert.equal(why({ backups: "no" }), "A score of 90 would normally be Strong. The rating is held at Getting there because one essential is missing: backups that work.");
+  assert.equal(why({ backups: "partly", updates: "partly" }), "A score of 90 would normally be Strong. The rating is held at Solid because 2 essentials are only partly in place: software updates and backups that work.");
+});
+
+test("unknowns become a message with the question and how to check", () => {
+  const r = engine.assess(AREAS, QUESTIONS, { ...complete, dmarc: "unsure", backups: "unsure" });
+  const text = report.unknowns(r, QUESTIONS);
+  assert.match(text, /1\. Is your email address protected[^\n]*\n {3}How to check: /);
+  assert.match(text, /2\. Are your important files/);
+  const all = engine.assess(AREAS, QUESTIONS, Object.fromEntries(QUESTIONS.map((q) => [q.id, "unsure"])));
+  assert.match(report.verdict(all), /not sure about 15 questions/);
 });

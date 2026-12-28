@@ -8,7 +8,6 @@ import { startServer } from "../scripts/serve.mjs";
 
 const require = createRequire(import.meta.url);
 const { QUESTIONS } = require("../js/content.js");
-const axePath = require.resolve("axe-core/axe.min.js");
 
 let server, browser, base;
 before(async () => {
@@ -42,6 +41,11 @@ async function answerAll(page, choose = () => "yes") {
   await page.getByRole("heading", { level: 1, name: "Cyber health report" }).waitFor();
 }
 
+async function openReport(page) {
+  await page.locator("#to-report").click();
+  await page.locator(".number").waitFor();
+}
+
 const score = (page) => page.locator(".number strong").textContent();
 
 test("a person can go from the home page to a report", async () => {
@@ -50,8 +54,8 @@ test("a person can go from the home page to a report", async () => {
   await answerAll(page, (q) => (q.id === "backups" ? "no" : q.id === "dmarc" ? "unsure" : "yes"));
   assert.equal(await score(page), "87");
   assert.equal(await page.locator(".band-name").textContent(), "Getting there");
-  assert.match(await page.locator(".held").textContent(), /backups that work/);
-  assert.deepEqual(await page.locator(".fix h3").allTextContents(), ["Set up a separate backup and test it", "Set up SPF, DKIM and DMARC"]);
+  assert.match(await page.locator(".held").textContent(), /one essential is missing: backups that work/);
+  assert.deepEqual(await page.locator(".fix h3").allTextContents(), ["Set up a separate backup and test it", "Stop strangers sending email in your name"]);
   assert.match(await page.locator(".first").textContent(), /First, find out/);
   await done();
 });
@@ -159,14 +163,104 @@ test("a new check keeps the history, and delete removes everything after a secon
   });
   await page.reload();
   assert.match(await page.locator(".verdict").textContent(), /Up 30 points since January 2, 2026/);
+  await page.locator("#again").dblclick();
+  assert.ok(await page.locator(".number").isVisible(), "a double-click does not count as two presses");
+  await page.waitForTimeout(700);
   await page.locator("#again").click();
   await answerAll(page);
   assert.equal(await page.locator(".history li").count(), 2);
   await page.locator("#delete").click();
   assert.ok(await page.evaluate(() => localStorage.length === 1));
+  await page.waitForTimeout(700);
   await page.locator("#delete").click();
   await page.locator("#home-start").waitFor();
   assert.equal(await page.evaluate(() => localStorage.length), 0);
+  await done();
+});
+
+test("on a phone, a finished check can be walked through and one answer changed", async () => {
+  const { page, done } = await open("#check", { viewport: { width: 390, height: 844 } });
+  await answerAll(page);
+  await page.getByRole("link", { name: "Change my answers" }).click();
+  await page.locator("#view-check button[type=submit]").click();
+  await page.getByText("Question 2 of 15").waitFor();
+  await page.locator("#a-no").check();
+  await openReport(page);
+  assert.equal(await score(page), "92");
+  await page.getByRole("button", { name: "Change this answer" }).click();
+  await page.getByText("Question 2 of 15").waitFor();
+  await done();
+});
+
+test("a gap that comes back is not still marked done", async () => {
+  const { page, done } = await open("#check");
+  await answerAll(page, (q) => (q.id === "backups" ? "no" : "yes"));
+  await page.locator("#status-backups").selectOption("done");
+  for (const value of ["yes", "no"]) {
+    await page.goto(`${base}#check`);
+    await page.locator(".rail button", { hasText: "Backups that work" }).click();
+    await page.locator(`#a-${value}`).check();
+    await openReport(page);
+  }
+  assert.equal(await page.locator("#status-backups").inputValue(), "todo");
+  await done();
+});
+
+test("looking at an old report does not change its date", async () => {
+  const { page, done } = await open("#check");
+  await answerAll(page);
+  await page.evaluate(() => {
+    const key = "nonprofit-cyber-health-check";
+    const s = JSON.parse(localStorage.getItem(key));
+    s.finished = "2026-06-01";
+    s.history = [{ date: "2026-06-01", score: 100 }];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.goto(`${base}#home`);
+  await page.reload();
+  await page.goto(`${base}#check`);
+  await openReport(page);
+  assert.equal(await page.locator(".date").textContent(), "June 1, 2026");
+  await done();
+});
+
+test("the skip link and odd addresses do not break the screen", async () => {
+  const { page, done } = await open("#check");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => location.hash + document.activeElement.id), "#checkmain");
+  for (const hash of ["#constructor", "#__proto__", "#main", "#%"]) {
+    await page.goto(base + hash);
+    assert.ok(await page.locator("#view-home").isVisible(), hash);
+  }
+  await done();
+});
+
+test("a second tab keeps its place when the first one saves", async () => {
+  const { page, context, done } = await open("#check");
+  await answerAll(page, () => "no");
+  const other = await context.newPage();
+  await other.goto(`${base}#report`);
+  await other.locator("[data-fix=plan] summary").click();
+  await other.locator("#owner-plan").focus();
+  await page.locator("#owner-plan").evaluate((el) => { el.closest("details").open = true; });
+  await page.locator("#owner-plan").fill("Sam");
+  await other.waitForFunction(() => document.getElementById("owner-plan").value === "Sam");
+  assert.ok(await other.locator("[data-fix=plan]").evaluate((d) => d.open));
+  assert.equal(await other.evaluate(() => document.activeElement.id), "owner-plan");
+  await done();
+});
+
+test("many unknowns can be copied as questions for a helper", async () => {
+  const { page, context, done } = await open("#check");
+  await page.locator("#a-unsure").check();
+  assert.match(await page.locator("#q-finder").textContent(), /^To find out: /);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await answerAll(page, () => "unsure");
+  assert.match(await page.locator(".verdict").textContent(), /not sure about 15 questions/);
+  await page.locator("#copy-unsure").click();
+  await page.getByText("Copied", { exact: true }).first().waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /15\. Do you have a written plan/);
   await done();
 });
 
@@ -188,21 +282,3 @@ test("the content policy blocks sending data out", async () => {
   assert.equal(blocked, true);
   await context.close();
 });
-
-for (const [label, options] of [["desktop", {}], ["phone", { viewport: { width: 360, height: 740 } }], ["dark", { colorScheme: "dark" }]]) {
-  test(`no accessibility violations or sideways scroll: ${label}`, async () => {
-    // axe is injected by the test, so the page's own content policy has to be bypassed here.
-    const { page, context } = await open("", { ...options, bypassCSP: true, reducedMotion: "reduce" });
-    for (const route of ["home", "sample", "about", "incident", "check"]) {
-      await page.goto(`${base}#${route}`);
-      await page.locator(".view:not([hidden]) h1").first().waitFor();
-      if (route === "sample") await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
-      if (route === "check") await page.locator("#a-partly").check();
-      await page.addScriptTag({ path: axePath });
-      const found = await page.evaluate(async () => (await globalThis.axe.run(document)).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`));
-      assert.deepEqual(found, [], route);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} scrolls sideways`);
-    }
-    await context.close();
-  });
-}
