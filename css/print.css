@@ -66,9 +66,10 @@ th { border-bottom: 1.5pt solid #0c1d20; }
 .help .icon, .sources .icon { display: none; }
 
 /* a template, or an emergency guide */
-.paper-doc { padding: 0; box-shadow: none; gap: 5.5pt; }
+.paper-doc { font-size: 11pt; padding: 0; box-shadow: none; gap: 5.5pt; }
 .paper-doc ul { gap: 3.5pt; }
 .paper-doc h3 { margin-top: 5pt; }
+.paper-doc .ul li::before { content: "\2022"; top: 0; width: auto; height: auto; background: none; }
 .paper-doc table { min-width: 0; font-size: 8.5pt; }
 .paper-doc h2 { font-size: 18pt; margin-top: 0; }
 .paper-doc .blank { min-height: 17pt; }
@@ -85,3 +86,4 @@ th { border-bottom: 1.5pt solid #0c1d20; }
 .situations { display: none; }
 [data-route="incident"] .step-body a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; overflow-wrap: anywhere; }
 [data-route="incident"] .step-body a .icon, [data-route="incident"] .step-body a .sr { display: none; }
+.paper-guide p:has(+ ul), #view-guide .print-only p:has(+ ul) { margin-top: 6pt; }

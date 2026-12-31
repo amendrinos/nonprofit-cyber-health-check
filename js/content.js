@@ -215,7 +215,7 @@
     { id: "google", name: "Google Workspace", hint: "Gmail with your own address" },
     { id: "microsoft", name: "Microsoft 365", hint: "Outlook with your own address" },
     { id: "personal", name: "Personal accounts", hint: "Such as gmail.com or yahoo.com" },
-    { id: "other", name: "Something else, or not sure", hint: "You can change this later" },
+    { id: "other", name: "Something else, or not sure", hint: "You will see general steps. You can change this later" },
   ];
   const DEVICES = [
     { id: "windows", name: "Windows" },

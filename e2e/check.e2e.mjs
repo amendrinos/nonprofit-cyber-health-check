@@ -15,7 +15,8 @@ test("a person can go from the home page to a report", async () => {
   assert.equal(await score(page), "87");
   assert.equal(await page.locator(".band-name").textContent(), "Getting there");
   assert.match(await page.locator(".held").textContent(), /one essential is missing: backups that work/);
-  assert.deepEqual(await page.locator(".row h3").allTextContents(), ["1. Set up a separate backup and test it", "2. Stop strangers sending email in your name"]);
+  assert.deepEqual(await page.locator(".row h3").allTextContents(), ["2. Stop strangers sending email in your name"]);
+  assert.equal(await page.locator(".next h3").textContent(), "1. Set up a separate backup and test it");
   assert.deepEqual((await saved(page)).setup, { mail: "microsoft", devices: ["mac"], asked: true });
   await page.locator(".next .button").click();
   assert.ok(await page.locator("#fit-mail-microsoft").isChecked());
@@ -33,6 +34,33 @@ test("a tap moves to the next question by itself, and lights the window", async 
   await page.waitForTimeout(700);
   await question(page, QUESTIONS[1]);
   assert.match(await page.locator("#q-finder").textContent(), /^That is fine\. To find out later: /);
+  await done();
+});
+
+test("a tap corrected to Not sure stays on the question, with the help showing", async () => {
+  const { page, done } = await site.open("#check");
+  await begin(page);
+  await page.locator("label.option.is-yes").click();
+  await page.locator("label.option.is-unsure").click();
+  await page.waitForTimeout(700);
+  await question(page, QUESTIONS[0]);
+  assert.ok(await page.locator("#q-finder").isVisible());
+  assert.ok(await page.getByRole("heading", { name: "How to find out" }).isHidden(), "the same help is not shown twice");
+  await done();
+});
+
+test("the address follows the question, so a reload or another tab keeps the place", async () => {
+  const { page, context, done } = await site.open(`#check/${QUESTIONS[0].id}`, { saved: finished() });
+  await page.locator("#view-check button[type=submit]").click();
+  await page.locator("#view-check button[type=submit]").click();
+  await question(page, QUESTIONS[2]);
+  const other = await context.newPage();
+  await other.goto(`${site.base}#report`);
+  await other.locator("#org").fill("Pantry");
+  await page.waitForTimeout(200);
+  await question(page, QUESTIONS[2]);
+  await page.reload();
+  await question(page, QUESTIONS[2]);
   await done();
 });
 

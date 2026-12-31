@@ -46,6 +46,7 @@
       h("ol", { class: "paper-steps" }, guide.stepsFor(q.fix, setup).map((s) =>
         h("li", { class: plan.steps.includes(s.id) ? "ticked" : null }, h("h3", null, s.do), stepBody(s, setup, false)))),
       h("p", null, h("strong", null, "How to check it worked. "), q.fix.check),
+      h("p", null, h("strong", null, "Watch out for")),
       h("ul", null, guide.watchFor(q.fix, setup).map((w) => h("li", null, w.text))),
     ];
   };
@@ -97,6 +98,7 @@
         book.finishFix(id);
         App.screens.guide(book, id, { celebrate: { before, after: book.assess().score } });
         App.focusHeading($("view-guide"));
+        App.say(`Marked as done. Your score is ${book.assess().score}.`);
       },
     }, icon("yes"), finishLabel);
     const refresh = () => {
@@ -115,7 +117,8 @@
         type: "checkbox", id: `step-${s.id}`,
         onchange: (e) => {
           const p = book.plan(id);
-          p.steps = steps.map((x) => x.id).filter((x) => (x === s.id ? e.target.checked : p.steps.includes(x)));
+          /* Keeps ticks on steps that are hidden for now. */
+          p.steps = q.fix.steps.map((x) => x.id).filter((x) => (x === s.id ? e.target.checked : p.steps.includes(x)));
           item.classList.toggle("ticked", e.target.checked);
           book.save();
           refresh();
@@ -137,7 +140,7 @@
       h("div", { class: "tools" },
         next && h("a", { class: "button primary", href: `${book.base}/${next.id}` }, h("span", null, `Next: ${questionById.get(next.id).fix.title}`), icon("arrow")),
         h("a", { class: "button", href: book.base }, "Back to the report"),
-        plan.doneOn && h("button", { type: "button", class: "button quiet", id: "undo", onclick: () => { book.reopenFix(id); App.screens.guide(book, id); App.focusHeading($("view-guide")); } }, "Undo")));
+        plan.doneOn && h("button", { type: "button", class: "button quiet", id: "undo", onclick: () => { book.reopenFix(id); App.screens.guide(book, id); App.focusHeading($("view-guide")); App.say("Not marked as done any more. Your ticks are kept."); } }, "Undo")));
 
     const calendar = h("button", {
       type: "button", class: "linklike", id: "add-date", hidden: !plan.due,
@@ -145,11 +148,10 @@
         report.calendar({ items: [{ id, title: q.fix.title, time: q.fix.time, ...data.plan[id] }], stamp: `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z` })),
     }, "Add this date to my calendar");
     const due = h("input", {
-      type: "date", id: "due", value: plan.due, "data-blank": !plan.due,
+      type: "date", id: "due", value: plan.due,
       onchange: (e) => {
         const ok = storage.isDate(e.target.value);
         book.plan(id).due = ok ? e.target.value : "";
-        e.target.toggleAttribute("data-blank", !ok);
         calendar.hidden = !ok;
         book.save();
       },
@@ -171,7 +173,7 @@
     const others = gap ? [result.fixes[place - 1], result.fixes[place + 1]] : [];
     const step = (f, label, name) => (f ? h("a", { href: `${book.base}/${f.id}`, class: name }, h("small", null, label), h("span", null, questionById.get(f.id).fix.title)) : h("span"));
 
-    $("view-guide").replaceChildren(
+    $("view-guide").replaceChildren(...[
       h("section", { class: "guide-head night" }, h("div", { class: "wrap" },
         h("div", null,
           h("p", { class: "crumb" }, h("a", { href: book.base }, icon("back"), book.sample ? "Sample report" : "My report"), gap && h("span", null, `Fix ${place + 1} of ${result.fixes.length}`)),
@@ -187,16 +189,19 @@
           banner,
           answer === "unsure" && h("section", { class: "note" }, h("h2", null, "First, find out"), h("p", null, (q.finds && q.finds[setup.mail]) || q.find),
             !book.sample && h("p", null, h("a", { href: `#check/${id}` }, "Change my answer"))),
-          h("section", { class: "today" }, h("h2", null, "Start today"), h("p", null, q.fix.quick)),
+          gap && h("section", { class: "today" }, h("h2", null, "Start today"), h("p", null, q.fix.quick)),
           fitTo(book, q, redraw),
-          h("section", { class: "do" }, h("div", { class: "do-head" }, h("h2", null, "Step by step"), status), list),
+          h("section", { class: "do" }, h("div", { class: "do-head" }, h("h2", null, "Step by step"), status),
+            guide.needsAdmin(q.fix, setup) && h("p", { class: "small needs" }, "Some of these pages open only for an administrator. If you are refused, ask whoever set up your email, or whoever pays the bill for it, to do those steps or to make you one."),
+            list),
           h("section", { class: "proof" }, h("h2", null, "How to check it worked"), h("p", null, q.fix.check), gap && finish),
           h("section", { class: "watch" }, h("h2", null, "Watch out for"), h("ul", null, guide.watchFor(q.fix, setup).map((w) => h("li", null, w.text)))),
           h("section", { class: "reason" }, h("h2", null, "Why it matters"), h("p", null, q.why),
             !book.sample && answer !== "unsure" && h("p", null, `You answered: ${report.ANSWER[plan.was || answer].toLowerCase()}. `, h("a", { href: `#check/${id}` }, "Change my answer")))),
         aside),
       gap && result.fixes.length > 1 && h("nav", { class: "wrap turn", "aria-label": "Other fixes" }, step(others[0], "Previous fix", "prev"), step(others[1], "Next fix", "nextfix")),
-      h("div", { class: "print-only wrap" }, App.guidePaper(book, q)));
+      h("div", { class: "print-only wrap" }, App.guidePaper(book, q)),
+    ].filter(Boolean));
   };
 
 })(globalThis);

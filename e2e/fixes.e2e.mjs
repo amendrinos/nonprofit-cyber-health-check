@@ -22,6 +22,7 @@ test("ticking steps is saved, and finishing a fix raises the score", async () =>
   assert.equal(await page.locator("#finish").textContent(), "Mark this fix as done");
   await page.locator("#finish").click();
   assert.match(await page.locator(".done-banner").textContent(), /from 87 to 97/);
+  await page.waitForFunction(() => /Your score is 97/.test(document.getElementById("live").textContent));
   assert.match(await page.locator(".done-banner .primary").textContent(), /Next: Stop strangers/);
   await page.goto(`${site.base}#report`);
   assert.equal(await score(page), "97");
@@ -63,7 +64,9 @@ test("names and dates are saved as text, and download safely", async () => {
   await page.reload();
   assert.equal(await page.locator("#org").inputValue(), "<img src=x onerror=alert(1)>");
   assert.equal(await page.locator(".print-org img").count(), 0);
-  assert.equal(await page.locator(".row .assigned").first().textContent(), "=1+1, by January 15, 2027");
+  await page.getByRole("radio", { name: "Quickest first" }).check();
+  await page.locator("#more").click();
+  assert.equal(await page.locator(".row .assigned").textContent(), "=1+1, by January 15, 2027");
   const plan = await download(page, "#csv");
   assert.match(plan.name, /^cyber-action-plan-\d{4}-\d\d-\d\d\.csv$/);
   assert.ok(plan.text.includes(`"'=1+1"`));
@@ -72,12 +75,36 @@ test("names and dates are saved as text, and download safely", async () => {
   await done();
 });
 
-test("fixes can be sorted by the quickest, and keep their numbers", async () => {
+test("the list starts after the first fix, opens in full, and sorts by the quickest", async () => {
   const { page, done } = await site.open("#sample");
-  const first = await page.locator(".row h3").first().textContent();
-  assert.match(first, /^1\. /);
+  assert.match(await page.locator(".next h3").textContent(), /^1\. /);
+  assert.match(await page.locator(".row h3").first().textContent(), /^2\. /);
+  assert.equal(await page.locator(".row").count(), 5);
+  await page.locator("#more").click();
+  assert.equal(await page.locator(".row").count(), 9);
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /^7\. /);
   await page.getByRole("radio", { name: "Quickest first" }).check();
-  assert.notEqual(await page.locator(".row h3").first().textContent(), first);
+  assert.equal(await page.locator(".row").count(), 10);
+  await done();
+});
+
+test("a guide for something already in place reads as finished", async () => {
+  const { page, done } = await site.open("#sample/admin");
+  const text = await page.locator("#view-guide").innerText();
+  assert.doesNotMatch(text, /null|undefined|Start today/);
+  assert.match(text, /This one is in place/);
+  await done();
+});
+
+test("ticks on steps for other computers are kept while they are hidden", async () => {
+  const { page, done } = await site.open("#report/devices", { saved: finished({ devices: "no" }) });
+  await page.locator("#step-virus").check();
+  await page.locator("#fit-device-mac").check();
+  await page.locator("#fit-device-windows").uncheck();
+  assert.equal(await page.locator("#step-virus").count(), 0);
+  await page.locator("#step-lock").check();
+  await page.locator("#fit-device-windows").check();
+  assert.ok(await page.locator("#step-virus").isChecked());
   await done();
 });
 
@@ -179,6 +206,8 @@ test("the emergency guides open from the home page", async () => {
   await page.getByText("Do this first").waitFor();
   await page.locator(".steps input").first().check();
   assert.equal(await page.locator(".step.ticked").count(), 1);
+  await page.locator(".step-body a", { hasText: "Someone is in our email or accounts" }).click();
+  await page.getByRole("heading", { level: 1, name: "Someone is in our email or accounts" }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.length), 0);
   await done();
 });
@@ -193,6 +222,7 @@ test("print shows the plan and three guides, or every guide", async () => {
   await page.emulateMedia({ media: "screen" });
   await page.locator("#print-all").click();
   assert.match(await page.evaluate(() => window.printed), /with-all/);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   assert.doesNotMatch(await page.evaluate(() => document.body.className), /with-all/);
   await done();
 });

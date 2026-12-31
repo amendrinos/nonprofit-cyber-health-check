@@ -1,6 +1,6 @@
 # Nonprofit Cyber Health Check
 
-A free cybersecurity self-check for small nonprofits. Fifteen plain-language questions, a score out of 100, and an action plan that starts with the three fixes that matter most.
+A free cybersecurity self-check for small nonprofits. Fifteen plain-language questions, a score out of 100, and a step-by-step guide for every fix.
 
 **[Open the check](https://amendrinos.github.io/nonprofit-cyber-health-check/)** · [See a sample report](https://amendrinos.github.io/nonprofit-cyber-health-check/#sample) · [How the score works](docs/METHODOLOGY.md)
 
@@ -12,16 +12,19 @@ Small nonprofits hold donor, client and payment information, usually without any
 
 ## What it does
 
-- **Asks 15 questions** in four areas: accounts, devices, email and payments, data and planning. "Not sure" is always an answer, with a way to find out.
+- **Asks 15 questions** in four areas: accounts, devices, email and payments, data and planning. Each one is a window in a building, and it lights up when that protection is in place. "Not sure" is always an answer, with a way to find out.
 - **Scores the answers** out of 100 and gives a rating. Five questions are essentials: if one is missing, the rating is held back however high the score is.
-- **Ranks the fixes** and gives each one steps, a time estimate, a likely cost, a good person for it, and links to official guides.
-- **Becomes a plan.** Give each fix a name, a date and a status. Print it or save it as a PDF, copy a summary for an email, or download a spreadsheet.
-- **Shows progress** when you run it again.
-- **Helps on a bad day.** A separate page covers what to do if you have been hacked right now.
+- **Shows what would happen** if a password were stolen, a fake invoice arrived or a laptop went missing today.
+- **Guides every fix.** Steps to tick off, with the exact places to click for Google Workspace, Microsoft 365, personal accounts, Windows, Mac, Chromebook and phones, a way to check that it worked, and what tends to go wrong.
+- **Writes the awkward parts.** Twelve templates, such as the message to staff about two-step sign-in, a payment rule to sign, a leaver's checklist and a one-page incident plan.
+- **Helps on a bad day.** "Hacked right now?" has six short guides that start with the one thing that cannot wait.
+- **Becomes a plan.** Give each fix a name and a date, add the dates to a calendar, and print it, save it as a PDF, copy a summary or download a spreadsheet. The score rises as fixes are marked done.
 
-![Report](docs/screenshot-report.png)
+![A report](docs/screenshot-report.png)
 
-## Based on official guidance
+| A question | A fix |
+|---|---|
+| ![A question, with the building beside it](docs/screenshot-question.png) | ![A step-by-step guide](docs/screenshot-guide.png) |
 
 The questions follow public guidance from CISA, NIST, the FTC and the FBI, including CISA's Cross-Sector Cybersecurity Performance Goals 2.0 and *Mitigating Cyber Threats with Limited Resources: Guidance for Civil Society*. Sources for every question are on the "About the score" page. The points are this project's own judgment, explained in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
@@ -58,19 +61,24 @@ There is no build step and there are no runtime dependencies.
 ```bash
 npm ci
 npx playwright install chromium   # once
-npm run check                     # lint, 31 unit tests, 20 browser tests
+npm run check                     # lint, 46 unit tests, 35 browser tests
 ```
 
 The browser tests cover the full journey, keyboard use, saved progress, exports, two open tabs, blocked storage and the content policy. axe-core checks every screen on desktop, at 320 pixels wide and in dark mode. These automated checks do not replace testing with a real screen reader, which has not been done yet.
 
 ```
 index.html          page structure and fixed text
-css/styles.css      layout, dark mode, phone and print styles
-js/content.js       questions, fixes, sources: edit wording here
+css/                layout and dark mode, the building, and print
+js/content.js       questions, points, sources, threats: edit wording here
+js/playbooks.js     the 15 fixes, step by step
+js/kit.js           the 12 templates
+js/incidents.js     "Hacked right now?"
 js/engine.js        scoring and ranking (pure functions)
+js/guide.js         fits a fix to the email and computers in use (pure functions)
+js/report.js        summary, spreadsheet, calendar (pure functions)
 js/store.js         saving, and checking what is read back
-js/report.js        email summary and spreadsheet
-js/ui.js, js/app.js screens and navigation
+js/scene.js         draws the building
+js/core.js, js/ui.js, js/screen-*.js, js/app.js   screens and navigation
 ```
 
 ### Publish on GitHub Pages
@@ -81,11 +89,13 @@ Settings, Pages, Source: *Deploy from a branch*, `main`, `/ (root)`, Save.
 
 I chose this project and set its direction: a cyber health check for small nonprofits, about 15 plain-language questions based on CISA guidance, a score, the top fixes, and a look professional enough for a large company to use. Claude (Anthropic) did the research, design, code, tests and writing, working on its own from that brief.
 
+After version 1 went live, I asked for a much better interface and better solutions. Version 2 is the result: a new design, and every fix rewritten as a guide with exact steps.
+
 How the work was checked:
 
-- **Research first.** Two AI agents gathered current guidance before any question was final. That changed the content. For example, CISA's goals moved to version 2.0 in December 2025, and Microsoft no longer gives a grace period when security defaults are turned on.
-- **Separate reviewers.** Three more AI agents, which had not written the code, reviewed it for bugs and security, for clarity to a first-time user, and for accuracy.
-- **What they caught.** Printed pages where text overlapped. Phone users who could not go back and change an answer. A privacy claim that promised more than a browser policy can deliver. Steps that could have locked staff out of email or lost mail when closing an account. All of these were fixed, and the behavior bugs have tests.
+- **Research first.** AI agents gathered current guidance before the questions were final, and again before the fixes were rewritten. That changed the content. For example, CISA's goals moved to version 2.0 in December 2025, and Microsoft no longer gives a grace period when security defaults are turned on.
+- **Separate reviewers.** For each version, three more AI agents that had not written it reviewed the code, the experience of a first-time user, and the accuracy of the advice.
+- **What they caught.** Advice in a risky order: a lost phone could have been signed out before it was erased, and evidence deleted before anyone recorded it. Warnings printed after the step they were meant to protect. A tap that could not be corrected in time. A phone report that ran to eleven screens. All of these were fixed, and the behavior bugs have tests.
 
 The tool itself contains no AI. The same answers always give the same score, and nothing is sent to a model.
 

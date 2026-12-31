@@ -76,7 +76,7 @@
     return h("section", { class: "next" },
       h("div", { class: "next-text" },
         h("p", { class: "next-label" }, p.ticked ? "Carry on with this one" : "Start here"),
-        h("h3", null, h("a", { href: `${book.base}/${q.id}` }, q.fix.title)),
+        h("h3", null, h("a", { href: `${book.base}/${q.id}` }, `1. ${q.fix.title}`)),
         h("p", null, q.fix.result),
         h("p", { class: "quick" }, h("strong", null, "Today: "), q.fix.quick),
         h("p", { class: "next-go" },
@@ -102,7 +102,9 @@
       icon("arrow"));
   }
 
+  const SHOW = 5;
   let order = "impact";
+  let showAll = false;
 
   function planSection(book, result) {
     if (!result.fixes.length) {
@@ -113,8 +115,23 @@
     const list = h("ol", { class: "rows" });
     const fillList = () => {
       const sorted = order === "impact" ? result.fixes : [...result.fixes].sort((a, b) => questionById.get(a.id).effort - questionById.get(b.id).effort || rank.get(a.id) - rank.get(b.id));
-      list.replaceChildren(...sorted.map((f) => fixRow(book, f, rank.get(f.id))));
+      /* The first fix has its own panel above. A long list opens on request. */
+      const rows = order === "impact" ? sorted.slice(1) : sorted;
+      const shown = showAll || rows.length <= SHOW + 2 ? rows : rows.slice(0, SHOW);
+      list.replaceChildren(...shown.map((f) => fixRow(book, f, rank.get(f.id))));
+      list.hidden = rows.length === 0;
+      more.hidden = shown.length === rows.length;
+      more.querySelector("span").textContent = `Show the other ${rows.length - shown.length} fixes`;
     };
+    const more = h("button", {
+      type: "button", class: "button", id: "more",
+      onclick: () => {
+        const from = list.children.length;
+        showAll = true;
+        fillList();
+        list.children[from].querySelector("a").focus();
+      },
+    }, h("span"));
     fillList();
     const choice = (value, label) => {
       const input = h("input", { type: "radio", name: "order", id: `order-${value}`, value, onchange: () => { order = value; fillList(); App.say(`Sorted by ${label.toLowerCase()}`); } });
@@ -123,10 +140,10 @@
     };
     return h("section", { class: "wrap band plan" },
       h("div", { class: "heading" }, h("h2", null, result.fixes.length === 1 ? "One fix to go" : `Your ${result.fixes.length} fixes, in order`),
-        h("p", null, "The order is set by what protects you most. Each fix opens a guide with every step.")),
+        h("p", null, "In order of the points they add, with essentials counted more. Each one opens a guide with every step.")),
       nextFix(book, result.fixes[0]),
-      result.fixes.length > 2 && h("fieldset", { class: "segment" }, h("legend", { class: "sr" }, "Sort the fixes"), choice("impact", "Most protection first"), choice("quick", "Quickest first")),
-      list);
+      result.fixes.length > 2 && h("fieldset", { class: "segment" }, h("legend", { class: "sr" }, "Sort the fixes"), choice("impact", "Most points first"), choice("quick", "Quickest first")),
+      list, more);
   }
 
   function threatSection(book, result) {

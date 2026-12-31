@@ -41,6 +41,9 @@
     return setup.mail && setup.mail !== "other" ? own : fix.guides.filter((g) => g.on || fits(g, setup));
   }
 
+  /** Whether any step needs the email system's administrator pages. */
+  const needsAdmin = (fix, setup) => ["google", "microsoft"].includes(setup.mail) && fix.steps.some((s) => s.mail && s.mail[setup.mail] && s.mail[setup.mail].link && s.mail[setup.mail].path);
+
   function progress(fix, setup, plan) {
     const steps = stepsFor(fix, setup);
     const ticked = steps.filter((s) => plan && plan.steps.includes(s.id)).length;
@@ -66,7 +69,7 @@
     return out.join("\n");
   }
 
-  const api = { stepsFor, versionsFor, usesMail, usesDevices, watchFor, guidesFor, progress, asText };
+  const api = { needsAdmin, stepsFor, versionsFor, usesMail, usesDevices, watchFor, guidesFor, progress, asText };
   root.CheckGuide = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

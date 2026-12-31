@@ -114,20 +114,20 @@
 
   /**
    * answers: { id: "yes" | "partly" | "no" | "unsure" | "na" }
-   * options: marks (status badges), focus (one window to point at), town (draw the street)
+   * options: marks (status badges), focus (one window to point at), only (show just the floor that holds this window)
    */
-  function building(answers, { marks = false, focus = null, town = true, label = "" } = {}) {
+  function building(answers, { marks = false, focus = null, only = "", label = "" } = {}) {
     count += 1;
     const uid = `b${count}`;
     const spots = places();
     const base = TOP + FLOOR * 4 + 8;
     const right = X0 + WIDE;
     const door = spots.find((s) => s.id === "door");
-    const svg = el("svg", { viewBox: town ? "0 0 720 590" : "96 40 528 520", class: `building${marks ? " marked" : ""}`, role: label ? "img" : null, "aria-label": label || null, "aria-hidden": label ? null : "true" },
+    const svg = el("svg", { viewBox: only ? `${X0} ${TOP + spots.find((s) => s.id === only).f * FLOOR + 9} ${WIDE} 92` : "0 0 720 590", class: `building${marks ? " marked" : ""}${only ? " one-floor" : ""}`, role: label ? "img" : null, "aria-label": label || null, "aria-hidden": label ? null : "true" },
       el("defs", null,
         el("linearGradient", { id: `${uid}-glow`, x1: 0, y1: 0, x2: 0, y2: 1 }, el("stop", { offset: 0, class: "glow-a" }), el("stop", { offset: 1, class: "glow-b" })),
         el("linearGradient", { id: `${uid}-wall`, x1: 0, y1: 0, x2: 1, y2: 0 }, el("stop", { offset: 0, class: "wall-a" }), el("stop", { offset: 1, class: "wall-b" }))),
-      town && el("g", { class: "town" },
+      el("g", { class: "town" },
         path(`M0 ${base}V430h34v-40h46v26h40v${base - 416}zM${right + 10} ${base}V400h30v-34l24-18 24 18v60h40v${base - 426}z`, "far"),
         tree(58, base, 1.02), tree(690, base, 1.2)),
       /* roof */
@@ -148,8 +148,8 @@
         path(`M-16 -5h${door.w + 32}l-6 -12h-${door.w + 20}z`, "awning")),
       spots.filter((s) => s.id !== "door").map((s) => windowAt(s, answers[s.id], uid, marks)),
       /* street */
-      rect(-1600, base, 3920, 160, "street"), rect(-1600, base, 3920, 5, "kerb"),
-      town && el("g", null,
+      rect(-1600, base, 3920, 320, "street"), rect(-1600, base, 3920, 5, "kerb"),
+      el("g", null,
         path(`M${right + 40} ${base}V${base - 118}q0-12 14-12h10`, "post"), path(`M${right + 56} ${base - 134}h20l4 9h-28z`, "lamp-head"),
         path(`M${right + 54} ${base - 125}h24l34 125h-92z`, "beam"),
         path(`M70 ${base - 3}h56M76 ${base - 14}h44M80 ${base - 14}v14M116 ${base - 14}v14M76 ${base - 24}h44`, "bench")));

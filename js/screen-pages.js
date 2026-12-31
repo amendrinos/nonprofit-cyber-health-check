@@ -47,7 +47,7 @@
 
     $("home-checks").replaceChildren(...AREAS.map((a) => h("section", null,
       h("h3", null, a.name), h("p", null, a.about),
-      h("ul", null, QUESTIONS.filter((x) => x.area === a.id).map((x) => h("li", null, x.name, x.essential && h("span", { class: "tag" }, "Essential")))))));
+      h("ul", null, QUESTIONS.filter((x) => x.area === a.id).map((x) => h("li", null, h("a", { href: `#sample/${x.id}` }, x.name), x.essential && h("span", { class: "tag" }, "Essential")))))));
     $("home-incidents").replaceChildren(...INCIDENTS.map((x) => h("li", null, h("a", { href: `#incident/${x.id}` }, icon(x.icon), h("span", null, x.name)))));
   }
 
@@ -74,7 +74,7 @@
   function docLine(raw, org) {
     const line = report.fill(raw, org);
     if (line.startsWith("# ")) return ["h3", h("h3", null, line.slice(2))];
-    if (line.startsWith("- ")) return ["ul", h("li", null, line.slice(2))];
+    if (line.startsWith("- ")) return ["ul", h("li", null, line.slice(2).replaceAll("____", "__________"))];
     if (line.startsWith("[ ] ")) return ["boxes", h("li", null, line.slice(4))];
     const blank = line.match(/^(.*: \$?)____$/);
     if (blank) return ["blank", h("p", { class: "blank" }, h("span", null, blank[1]), h("i"))];
@@ -85,7 +85,7 @@
     if (doc.sheet) {
       return [h("div", { class: "tablewrap", tabindex: "0", role: "region", "aria-label": doc.title }, h("table", null,
         h("thead", null, h("tr", null, doc.sheet[0].map((x) => h("th", { scope: "col" }, x)))),
-        h("tbody", null, doc.sheet.slice(1).map((r) => h("tr", null, r.map((x) => h("td", null, x)))))))];
+        h("tbody", null, doc.sheet.slice(1).map((r) => h("tr", null, r.map((x, i) => h("td", { "data-label": doc.sheet[0][i] }, x)))))))];
     }
     const out = [];
     for (const raw of doc.body) {
@@ -106,6 +106,23 @@
     return out;
   }
 
+  /** A small picture of the page, with its headings, boxes, blanks or columns where they really are. */
+  function thumbnail(k) {
+    if (k.sheet) return h("span", { class: "sheet-page is-table", "aria-hidden": "true" }, Array.from({ length: 28 }, () => h("i")));
+    return h("span", { class: "sheet-page", "aria-hidden": "true" }, h("i", { class: "top-line" }), k.body.slice(0, 11).map((l) => {
+      const kind = l.startsWith("# ") ? "head" : l.startsWith("[ ] ") ? "box" : l.startsWith("- ") ? "dot" : l.endsWith("____") ? "line" : "";
+      const line = h("i", { class: kind });
+      line.style.setProperty("--w", Math.min(100, Math.max(28, l.length)));
+      return line;
+    }));
+  }
+
+  /** Text with the names of other emergencies turned into links. */
+  const withLinks = (text) => text.split(/“([^”]+)”/).map((part, i) => {
+    const other = i % 2 && INCIDENTS.find((x) => x.name === part);
+    return other ? h("a", { href: `#incident/${other.id}` }, part) : i % 2 ? `“${part}”` : part;
+  });
+
   App.screens.kit = (sub) => {
     const doc = KIT.find((k) => k.id === sub);
     if (!doc) {
@@ -113,7 +130,7 @@
         h("h1", { tabindex: "-1" }, "Templates"),
         h("p", { class: "lead" }, "The messages, rules and checklists the fixes ask for, already written. Copy one, fill in the brackets, and use it as your own."),
         h("ul", { class: "sheets" }, KIT.map((k) => h("li", null, h("a", { href: `#kit/${k.id}` },
-          h("span", { class: "sheet-page", "aria-hidden": "true" }, (k.body || k.sheet[0]).slice(0, 9).map((l, i) => h("i", { class: l.startsWith("# ") ? "head" : `w${(i * 3 + l.length) % 4}` }))),
+          thumbnail(k),
           h("span", { class: "sheet-kind" }, k.kind), h("strong", null, k.title), h("span", { class: "sheet-use" }, k.use)))))));
       return;
     }
@@ -172,7 +189,7 @@
           const box = h("input", { type: "checkbox", id: `do-${i}`, onchange: (e) => e.target.closest(".step").classList.toggle("ticked", e.target.checked) });
           return h("li", { class: "step" },
             h("label", { for: `do-${i}` }, box, h("span", { class: "step-n", "aria-hidden": "true" }, h("i", null, i + 1), icon("yes")), h("span", { class: "step-do" }, s.do)),
-            h("div", { class: "step-body" }, h("p", null, s.text),
+            h("div", { class: "step-body" }, h("p", null, withLinks(s.text)),
               s.phone && h("p", null, h("a", { class: "button", href: `tel:${s.phone.number}` }, s.phone.name)),
               s.links && h("ul", { class: "plain" }, s.links.map((l) => h("li", null, link(l))))));
         })),

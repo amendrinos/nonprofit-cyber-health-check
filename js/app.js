@@ -82,7 +82,8 @@
     e.preventDefault();
     $("main").focus();
   });
-  document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) $("menu").open = false; });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#menu summary")) $("menu").open = false; });
+  $("menu").addEventListener("focusout", (e) => { if (e.relatedTarget && !$("menu").contains(e.relatedTarget)) $("menu").open = false; });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !$("menu").open) return;
     $("menu").open = false;

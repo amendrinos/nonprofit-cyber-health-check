@@ -143,8 +143,9 @@
   /** Prints, with an optional class on the page while it does. */
   function print(mode) {
     if (mode) document.body.classList.add(mode);
+    /* Phones can return from print() before the page is drawn, so wait to be told. */
+    if (mode) root.addEventListener("afterprint", () => document.body.classList.remove(mode), { once: true });
     root.print();
-    if (mode) document.body.classList.remove(mode);
   }
 
   root.App = { $, questionById, areaOf, mine: book(false), sample: book(true), say, flash, copyButton, twoStep, print, screens: {} };

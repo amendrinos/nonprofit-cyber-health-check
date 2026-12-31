@@ -53,7 +53,8 @@ test("tampered data is dropped field by field", () => {
 test("answers saved by version 1 still open", () => {
   const s = clean({ v: 1, org: "Old", answers: complete, finished: "2026-12-30", plan: { backups: { owner: "Sam", due: "", status: "done" } }, history: [] });
   assert.equal(s.finished, "2026-12-30");
-  assert.deepEqual(s.plan.backups, { ...store.emptyPlan(), owner: "Sam" });
+  assert.deepEqual(s.plan.backups.steps, QUESTIONS.find((q) => q.id === "backups").fix.steps.map((x) => x.id), "a fix marked done keeps every step ticked");
+  assert.equal(s.plan.backups.owner, "Sam");
   assert.equal(s.setup.asked, false);
 });
 

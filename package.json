@@ -1,6 +1,6 @@
 {
   "name": "nonprofit-cyber-health-check",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A free, private cybersecurity self-check for small nonprofits.",
   "private": true,
   "license": "MIT",

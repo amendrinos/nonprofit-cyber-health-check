@@ -12,6 +12,7 @@
   let current = 0;
   let asking = "question";
   let picture = null;
+  let floor = null;
   let pointerAt = 0;
   let timer = 0;
 
@@ -30,11 +31,12 @@
   /** What people use, so that the steps later on match. */
   function setupForm() {
     const setup = mine.data.setup;
-    return h("form", { class: "ask", novalidate: true, onsubmit: (e) => { e.preventDefault(); setup.asked = true; mine.save(); asking = "question"; draw(true); } },
+    return h("form", { class: "ask", novalidate: true, onsubmit: (e) => { e.preventDefault(); setup.asked = true; mine.save(); go(current); } },
       h("p", { class: "where" }, h("span", null, "Before you start")),
       h("h1", { tabindex: "-1" }, "What does your team use?"),
       h("p", { class: "hint" }, "Your instructions will show the exact places to click. You can skip this and choose later."),
       h("fieldset", null, h("legend", null, "Work email"),
+        h("p", { class: "small" }, "Look at the page where you read it. Does it say Gmail or Outlook?"),
         choiceGroup("radio", "mail", MAIL, [setup.mail], (e) => { setup.mail = e.target.value; mine.save(); })),
       h("fieldset", null, h("legend", null, "Computers"),
         choiceGroup("checkbox", "device", DEVICES, setup.devices, () => {
@@ -60,19 +62,23 @@
     const error = h("p", { class: "error", id: "q-error", hidden: true }, "Choose an answer to continue. If you do not know, choose “Not sure”.");
     const finder = h("p", { class: "finder", id: "q-finder", role: "status" }, answer === "unsure" && `That is fine. To find out later: ${find}`);
 
+    /* The box above says the same once "Not sure" is chosen. */
+    const howTo = h("section", { hidden: answer === "unsure" }, h("h2", null, "How to find out"), h("p", null, find));
+
     const choose = (value) => {
       mine.answer(q.id, value);
       error.hidden = true;
       finder.textContent = value === "unsure" ? `That is fine. To find out later: ${find}` : "";
-      $("view-check").querySelector("fieldset").removeAttribute("aria-invalid");
-      scene.setWindow(picture, q.id, value);
+      $("view-check").querySelector("fieldset").setAttribute("aria-describedby", "q-hint");
+      howTo.hidden = value === "unsure";
+      for (const x of [picture, floor]) scene.setWindow(x, q.id, value);
       drawStrip();
       drawCount();
     };
 
     return h("form", { class: "ask", novalidate: true, onsubmit: next },
       h("p", { class: "where" }, h("span", null, `Question ${current + 1} of ${QUESTIONS.length}`), h("span", null, areaOf(q).name)),
-      h("fieldset", { "aria-describedby": "q-hint q-error" },
+      h("fieldset", { "aria-describedby": "q-hint" },
         h("legend", null, h("h1", { tabindex: "-1" }, q.ask)),
         h("p", { class: "hint", id: "q-hint" }, q.hint),
         h("div", { class: "options" }, options.map(([value, label]) => {
@@ -80,8 +86,10 @@
             type: "radio", name: "answer", id: `a-${value}`, value, onchange: () => choose(value),
             /* A tap or click moves on by itself. The keyboard uses Next, because arrow keys change the answer. */
             onclick: () => {
-              if (Date.now() - pointerAt > 1200 || editing || value === "unsure") return;
               clearTimeout(timer);
+              const tapped = Date.now() - pointerAt < 1200;
+              pointerAt = 0;
+              if (!tapped || editing || value === "unsure") return;
               const from = current;
               timer = setTimeout(() => { if (App.route === "check" && current === from && asking === "question") next(); }, 520);
             },
@@ -96,7 +104,7 @@
         h("button", { type: "submit", class: "button primary big" }, finishing ? "See my report" : "Next", icon("arrow"))),
       h("div", { class: "context" },
         h("section", null, h("h2", null, "Why it matters"), h("p", null, q.why)),
-        h("section", null, h("h2", null, "How to find out"), h("p", null, find))));
+        howTo));
   }
 
   function stripItems() {
@@ -128,10 +136,14 @@
 
   function draw(focus) {
     clearTimeout(timer);
-    picture = scene.building(answers(), { focus: asking === "question" ? QUESTIONS[current].id : null });
+    const id = asking === "question" ? QUESTIONS[current].id : null;
+    picture = scene.building(answers(), { focus: id });
+    /* On a phone the whole building does not fit beside the question, so the floor stands in for it. */
+    floor = id && scene.building(answers(), { focus: id, only: id });
     $("view-check").replaceChildren(
       h("nav", { class: "strip", "aria-label": "Questions" }, stripItems()),
-      h("div", { class: "quiz" },
+      ...(floor ? [h("div", { class: "floor" }, floor)] : []),
+      h("div", { class: `quiz is-${asking}` },
         h("div", { class: "side" }, h("p", { class: "count" }), h("div", { class: "stage" }, picture)),
         asking === "setup" ? setupForm() : questionForm()));
     drawCount();
@@ -141,8 +153,12 @@
   function go(index) {
     current = index;
     asking = "question";
+    keepAddress(QUESTIONS[index].id);
     draw(true);
   }
+
+  /* The address follows along, so a reload or a second tab does not lose the place. */
+  const keepAddress = (sub) => history.replaceState(null, "", `#check/${sub}`);
 
   function next(event) {
     if (event) event.preventDefault();
@@ -151,7 +167,7 @@
       const error = $("q-error");
       error.hidden = false;
       $("a-yes").focus();
-      $("view-check").querySelector("fieldset").setAttribute("aria-invalid", "true");
+      $("view-check").querySelector("fieldset").setAttribute("aria-describedby", "q-hint q-error");
       App.say(error.textContent);
       return;
     }
@@ -166,6 +182,7 @@
       return;
     }
     asking = "setup";
+    keepAddress("setup");
     draw(true);
   }
 

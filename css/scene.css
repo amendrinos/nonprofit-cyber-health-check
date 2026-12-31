@@ -1,5 +1,6 @@
 /* The building. Colours are fixed: it is dusk in both themes. */
 .building { display: block; width: 100%; height: auto; overflow: visible; }
+.building.one-floor { overflow: hidden; }
 .building .far { fill: #0c444b; }
 .building .trunk { fill: #0a2b30; }
 .building .leaf { fill: #0f5450; }

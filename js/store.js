@@ -50,7 +50,8 @@
         state.plan[q.id] = {
           owner: text(p.owner, LIMITS.owner),
           due: isDate(p.due) ? p.due : "",
-          steps: Array.isArray(p.steps) ? q.fix.steps.map((s) => s.id).filter((id) => p.steps.includes(id)) : [],
+          /* Version 1 saved a status in place of steps. */
+          steps: q.fix.steps.map((s) => s.id).filter((id) => p.status === "done" || (Array.isArray(p.steps) && p.steps.includes(id))),
           /* Set only while a fix is marked done: the answer to go back to, and the date. */
           was: state.answers[q.id] === "yes" && ["partly", "no", "unsure"].includes(p.was) ? p.was : "",
           doneOn: state.answers[q.id] === "yes" && isDate(p.doneOn) ? p.doneOn : "",

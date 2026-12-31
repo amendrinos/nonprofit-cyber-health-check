@@ -1,6 +1,6 @@
 # Method
 
-How the questions were chosen, how the score works, and what it cannot tell you. The rules live in [`js/engine.js`](../js/engine.js), the wording and points in [`js/content.js`](../js/content.js), and both are covered by tests.
+How the questions were chosen, how the score works, and what it cannot tell you. The rules live in [`js/engine.js`](../js/engine.js), the questions and points in [`js/content.js`](../js/content.js), and the fixes in [`js/playbooks.js`](../js/playbooks.js). All are covered by tests.
 
 ## Choosing the questions
 
@@ -58,7 +58,19 @@ A missing essential holds the rating at "Getting there" or below. A half-done es
 
 ## Order of fixes
 
-Fixes are sorted by the points they would add, with essentials counted one and a half times. Ties go to the quicker job.
+Fixes are sorted by the points they would add, with essentials counted one and a half times. Ties go to the quicker job. The report can also sort by the quickest.
+
+Marking a fix as done turns its answer to "Yes", so the score follows. It can be undone, which brings back the earlier answer.
+
+## What would happen if
+
+The report also looks at six situations: a stolen password, a fake invoice, ransomware, a lost laptop, someone pretending to be the organization, and a bad day with nobody in charge. Each has one or two main protections and some supporting ones, listed under `THREATS` in `js/content.js`.
+
+- **Exposed:** a main protection is missing, or the answer was "Not sure".
+- **Some gaps:** a main protection is only partly in place, or a supporting one is not in place.
+- **Covered:** all of them are in place, or do not apply.
+
+This is a reading aid, not a probability. The grouping is this project's own judgment.
 
 ## Limits
 
@@ -69,9 +81,11 @@ Fixes are sorted by the points they would add, with essentials counted one and a
 
 ## Keeping it current
 
-Vendor menus, support dates and guidance change. Review `js/content.js` at least twice a year, open every link, and update `REVIEWED`.
+Vendor menus, support dates and guidance change. Review `js/content.js`, `js/playbooks.js`, `js/incidents.js` and `js/kit.js` at least twice a year, open every link, and update `REVIEWED`.
 
-Review of December 28, 2026: the advice was checked against the cited pages by AI research and review agents reading web copies of them. These links could not be opened automatically, or were seen only in search results, and still need a person to click them:
+Review of December 31, 2026: AI research and review agents checked the instructions against web copies of the official pages, some of them weeks old. No one signed in to a live admin console to follow the paths. These points still need a person:
 
-- CISA, Cross-Sector Cybersecurity Performance Goals 2.0 (the goal names were read in a copy of the report hosted by NAESB)
-- Google Jigsaw phishing quiz (the page exists, but the quiz itself did not load)
+- **Google Workspace:** that mail for a suspended user reaches a colleague through the recipient address map. The guide tells people to send a test message.
+- **Facebook business accounts:** the path came from a third-party page.
+- **Menu names on Android, and in older versions of Windows and macOS,** which vary.
+- CISA, Cross-Sector Cybersecurity Performance Goals 2.0 (the goal names were read in a copy hosted by NAESB), and the Google Jigsaw phishing quiz: neither page would open automatically.
