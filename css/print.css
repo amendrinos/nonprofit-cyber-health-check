@@ -1,0 +1,87 @@
+/* Paper: black on white, no scenery, and nothing you would need to click. */
+@page { margin: 13mm 14mm; }
+:root { color-scheme: light; --ink: #0c1d20; --muted: #33464a; --line: #b9c7c6; --field: #5b6d70; --bg: #fff; --card: #fff; --pale: #fff; --on-night-soft: #33464a; --sun-pale: #fff; --yes: #0b7378; --none: #dfe8e7; --none-ink: #3a4c50; --link: #0c1d20; --frame: #35565b; --dark-pane: #123c43; --yes-pale: #fff; --yes-text: #0a6068; --partly-pale: #fff; --partly-text: #7a4a00; --no-pale: #fff; --no-text: #a32a14; }
+html, body { font-size: 9.75pt; line-height: 1.42; background: #fff; color: #0c1d20; }
+.top, .foot, .skip, .notice, .bar-tools, .crumb, .sample, .next, .rows, .plan, .print-all, .unknown, .after .tools, .guide-head, .guide, .turn, .doc-side, .beside, .go, .linklike, .button, .org, .stage, .closing, .share { display: none !important; }
+.print-only { display: block; }
+.wrap { max-width: none; padding-inline: 0; }
+.band, .page, .doc, .incident { display: block; padding-block: 0 14pt; }
+.night, .alarm, .pale, .result { background: none !important; color: #0c1d20; }
+.night a:not(.button), a { color: inherit; }
+h1 { font-size: 22pt; }
+h2 { font-size: 15pt; break-after: avoid; margin-top: 14pt; }
+h3, h4 { font-size: 11.5pt; break-after: avoid; }
+li, tr, .areas li { break-inside: avoid; }
+.lead, .heading p { font-size: 11pt; color: #33464a; }
+.heading { margin-bottom: 8pt; }
+
+/* the report's first page */
+.result .wrap { display: block; }
+.result-text { padding: 0; }
+.print-org { display: block; font-size: 14pt; font-weight: 700; margin-top: 4pt; }
+.confidential { display: block; margin-top: 8pt; padding: 6pt 9pt; border: 1pt solid #a32a14; border-radius: 4pt; font-size: 9.5pt; }
+.score { margin-block: 18pt 14pt; gap: 20pt; }
+.number strong { font-size: 66pt; }
+.change { color: #0a6068; }
+.held { padding: 6pt 9pt; border: 1pt solid #b9c7c6; background: none; }
+.line { background: #dfe8e7; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pin { background: #0b7378; border-color: #fff; box-shadow: 0 0 0 1.5pt #0b7378; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pin.next { background: #fff; }
+.reach { background: repeating-linear-gradient(90deg, #0b7378 0 3pt, transparent 3pt 7pt); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.tick { border-color: #5b6d70; }
+.pane, .bar, .track, .pill, .level { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+/* the plan and the guides */
+table { font-size: 9.5pt; }
+th { border-bottom: 1.5pt solid #0c1d20; }
+.paper-guide { break-before: page; }
+.paper-guide.extra { display: none; }
+.with-all .paper-guide.extra { display: block; }
+.paper-guide h2, #view-guide .print-only h2 { font-size: 17pt; margin-top: 0; }
+.paper-steps { list-style: none; counter-reset: step; margin-block: 10pt; border-top: 1.5pt solid #0c1d20; }
+.paper-steps > li { counter-increment: step; position: relative; padding: 5.5pt 0 5.5pt 28pt; border-bottom: .75pt solid #b9c7c6; }
+.paper-steps > li::before { content: counter(step); position: absolute; left: 0; top: 5.5pt; width: 16pt; height: 16pt; border: 1.2pt solid #0c1d20; border-radius: 3pt; display: grid; place-items: center; font-weight: 700; font-size: 10pt; line-height: 1; }
+.paper-steps > li.ticked::before { content: "\2713"; }
+.paper-steps li > * + * { margin-top: 2pt; }
+.paper-steps .version { gap: 1pt; margin-top: 3pt; padding: 0; border: 0; }
+.trail { font-size: 9.75pt; }
+.trail li, .trail li:not(:last-child) { padding: 0; margin: 0; background: none; font-weight: 700; }
+.trail li:not(:last-child)::after { content: "\203A"; position: static; width: auto; height: auto; border: 0; transform: none; margin-inline: 5pt; }
+.value { padding: 4pt 6pt; border: .75pt solid #b9c7c6; border-radius: 3pt; }
+.paper-guide > ul, #view-guide .print-only > ul { padding-left: 14pt; margin-top: 6pt; }
+
+/* what would happen, and the rest */
+.threat-list > li { grid-template-columns: 1fr 1.5fr 62pt; gap: 4pt 14pt; padding-block: 7pt; }
+.guards { grid-row: auto; grid-column: auto; gap: 1pt 10pt; font-size: 9.5pt; }
+.guards a, .guards li > span, .ticks-list li { min-height: 0; gap: 5pt; text-decoration: none; }
+.guards .pane, .ticks-list .pane { width: 10pt; height: 10pt; border-width: 1pt; }
+.level { padding: 0; font-size: 10pt; }
+.threat-list h3 + p { font-size: 9.5pt; margin: 0; }
+.endnotes { grid-template-columns: 1fr 1fr; display: grid; gap: 0 24pt; }
+.endnotes > div { display: block; }
+.endnotes h2 { font-size: 13pt; margin-block: 12pt 6pt; }
+.areas { gap: 6pt; }
+.track { height: 6pt; }
+.help ul { gap: 5pt; }
+.help .icon, .sources .icon { display: none; }
+
+/* a template, or an emergency guide */
+.paper-doc { padding: 0; box-shadow: none; gap: 5.5pt; }
+.paper-doc ul { gap: 3.5pt; }
+.paper-doc h3 { margin-top: 5pt; }
+.paper-doc table { min-width: 0; font-size: 8.5pt; }
+.paper-doc h2 { font-size: 18pt; margin-top: 0; }
+.paper-doc .blank { min-height: 17pt; }
+.first { padding: 8pt 0; font-size: 13pt; max-width: none; }
+.alarm { padding: 0 !important; }
+.alarm .lead { color: #33464a; }
+.steps { border-top: 1.5pt solid #0c1d20; }
+.step { padding-block: 6pt; }
+.step label { grid-template-columns: 20pt 1fr; gap: 9pt; }
+.step-n { width: 18pt; height: 18pt; font-size: 10pt; border-radius: 3pt; }
+.step-do { font-size: 11.5pt; }
+.step-body { padding: 1pt 0 0 29pt; gap: 2pt; max-width: none; }
+.step-body .plain a { padding-block: 0; }
+.situations { display: none; }
+[data-route="incident"] .step-body a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; overflow-wrap: anywhere; }
+[data-route="incident"] .step-body a .icon, [data-route="incident"] .step-body a .sr { display: none; }

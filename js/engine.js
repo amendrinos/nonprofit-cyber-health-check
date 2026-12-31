@@ -117,7 +117,20 @@
     };
   }
 
-  const api = { BANDS, VALUES, CREDIT, isValid, cleanAnswers, answered, isComplete, assess };
+  /**
+   * How exposed each threat leaves you. Open: a main protection is missing.
+   * Gaps: a main one is partly there, or another is not in place. Otherwise covered.
+   */
+  function exposure(threats, answers) {
+    const inPlace = (id) => answers[id] === "yes" || answers[id] === "na";
+    return threats.map((t) => {
+      const level = t.main.some((id) => !inPlace(id) && answers[id] !== "partly") ? "open"
+        : [...t.main, ...t.also].every(inPlace) ? "covered" : "gaps";
+      return { id: t.id, level };
+    });
+  }
+
+  const api = { exposure, BANDS, VALUES, CREDIT, isValid, cleanAnswers, answered, isComplete, assess };
   root.CheckEngine = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

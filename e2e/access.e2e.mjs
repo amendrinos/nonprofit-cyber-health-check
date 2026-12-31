@@ -1,50 +1,38 @@
-// Accessibility and layout checks, with axe-core.
-import { after, before, test } from "node:test";
+// Accessibility and layout checks, with axe-core, on every kind of screen.
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { chromium } from "playwright";
-import { startServer } from "../scripts/serve.mjs";
+import { every, finished, setup } from "./helpers.mjs";
 
-const require = createRequire(import.meta.url);
-const axePath = require.resolve("axe-core/axe.min.js");
+const site = setup();
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const ROUTES = ["home", "sample", "sample/mfa-email", "sample/admin", "report", "report/dmarc", "kit", "kit/payment-rule", "kit/devices", "about", "incident", "incident/files", "check", "check/backups"];
+const SIZES = [["desktop", {}], ["phone", { viewport: { width: 320, height: 640 } }], ["dark", { colorScheme: "dark" }]];
 
-let server, browser, base;
-before(async () => {
-  server = await startServer();
-  base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-/** A fresh browser profile. Fails the test on any page error or outside request. */
-async function open(hash = "", options = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
-  const page = await context.newPage();
-  const problems = [];
-  page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
-  page.on("request", (r) => !r.url().startsWith(base) && !r.url().startsWith("blob:") && problems.push(`outside request: ${r.url()}`));
-  await page.goto(base + hash);
-  return { page, context, done: async () => { assert.deepEqual(problems, []); await context.close(); } };
-}
-
-for (const [label, options] of [["desktop", {}], ["phone", { viewport: { width: 320, height: 640 } }], ["dark", { colorScheme: "dark" }]]) {
-  test(`no accessibility violations or sideways scroll: ${label}`, async () => {
+test("no accessibility violations or sideways scroll", { concurrency: true }, async (t) => {
+  await Promise.all(SIZES.map(([label, options]) => t.test(label, async () => {
     // axe is injected by the test, so the page's own content policy has to be bypassed here.
-    const { page, context } = await open("", { ...options, bypassCSP: true, reducedMotion: "reduce" });
-    for (const route of ["home", "sample", "about", "incident", "check"]) {
-      await page.goto(`${base}#${route}`);
+    const { page, context } = await site.open("", { ...options, bypassCSP: true, saved: finished(every("unsure"), { setup: { mail: "", devices: [], asked: false } }) });
+    for (const route of ROUTES) {
+      await page.goto(`${site.base}#${route}`);
       await page.locator(".view:not([hidden]) h1").first().waitFor();
-      if (route === "sample") await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
-      if (route === "check") await page.locator("#a-partly").check();
       await page.addScriptTag({ path: axePath });
       const found = await page.evaluate(async () => (await globalThis.axe.run(document)).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`));
       assert.deepEqual(found, [], route);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} scrolls sideways`);
     }
     await context.close();
-  });
-}
+  })));
+});
+
+test("the phone menu opens, closes with Escape, and closes after a choice", async () => {
+  const { page, done } = await site.open("", { viewport: { width: 390, height: 844 } });
+  await page.locator("#menu summary").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#menu").evaluate((d) => d.open), false);
+  await page.locator("#menu summary").click();
+  await page.locator("#menu a", { hasText: "Templates" }).click();
+  await page.getByRole("heading", { level: 1, name: "Templates" }).waitFor();
+  assert.equal(await page.locator("#menu").evaluate((d) => d.open), false);
+  await done();
+});

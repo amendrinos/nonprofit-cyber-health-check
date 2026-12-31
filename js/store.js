@@ -7,10 +7,13 @@
 
   const KEY = "nonprofit-cyber-health-check";
   const VERSION = 1;
-  const STATUSES = ["todo", "doing", "done"];
   const LIMITS = { org: 80, owner: 60, history: 24 };
 
-  const empty = () => ({ v: VERSION, org: "", answers: {}, finished: "", plan: {}, history: [] });
+  const MAILS = ["google", "microsoft", "personal", "other"];
+  const DEVICES = ["windows", "mac", "chromebook"];
+
+  const emptyPlan = () => ({ owner: "", due: "", steps: [], was: "", doneOn: "" });
+  const empty = () => ({ v: VERSION, org: "", setup: { mail: "", devices: [], asked: false }, answers: {}, finished: "", plan: {}, history: [] });
 
   const pad = (n) => String(n).padStart(2, "0");
   /** Today on the user's own clock, as YYYY-MM-DD. */
@@ -31,6 +34,13 @@
     const state = empty();
     if (!isObject(raw) || raw.v !== VERSION) return state;
     state.org = text(raw.org, LIMITS.org);
+    if (isObject(raw.setup)) {
+      state.setup = {
+        mail: MAILS.includes(raw.setup.mail) ? raw.setup.mail : "",
+        devices: Array.isArray(raw.setup.devices) ? DEVICES.filter((d) => raw.setup.devices.includes(d)) : [],
+        asked: raw.setup.asked === true,
+      };
+    }
     state.answers = engine.cleanAnswers(questions, raw.answers);
     if (isDate(raw.finished) && engine.isComplete(questions, state.answers)) state.finished = raw.finished;
     if (isObject(raw.plan)) {
@@ -40,7 +50,10 @@
         state.plan[q.id] = {
           owner: text(p.owner, LIMITS.owner),
           due: isDate(p.due) ? p.due : "",
-          status: STATUSES.includes(p.status) ? p.status : "todo",
+          steps: Array.isArray(p.steps) ? q.fix.steps.map((s) => s.id).filter((id) => p.steps.includes(id)) : [],
+          /* Set only while a fix is marked done: the answer to go back to, and the date. */
+          was: state.answers[q.id] === "yes" && ["partly", "no", "unsure"].includes(p.was) ? p.was : "",
+          doneOn: state.answers[q.id] === "yes" && isDate(p.doneOn) ? p.doneOn : "",
         };
       }
     }
@@ -86,7 +99,7 @@
     };
   }
 
-  const api = { KEY, STATUSES, LIMITS, empty, today, isDate, clean, addToHistory, open };
+  const api = { KEY, LIMITS, empty, emptyPlan, today, isDate, clean, addToHistory, open };
   root.CheckStore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

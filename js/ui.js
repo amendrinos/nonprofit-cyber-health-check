@@ -52,26 +52,14 @@
     return el;
   }
 
-  /** One row per area. Each block is a question, as wide as the points it carries. */
-  function areaRows(result, questions, words) {
-    return h("ul", { class: "areas" }, result.areas.map((area) => {
-      const own = questions.filter((q) => q.area === area.id);
-      return h("li", null,
-        h("span", { class: "area-name" }, area.name),
-        h("span", { class: "area-score" }, area.possible ? `${area.percent}%` : "n/a"),
-        h("span", { class: "blocks" }, own.map((q) => {
-          const a = result.answers[q.id];
-          const block = h("span", { class: `block is-${a}`, title: `${q.name}: ${words[a]}` }, icon(a), h("span", { class: "sr" }, `${q.name}: ${words[a]}. `));
-          block.style.flexGrow = q.points;
-          return block;
-        })));
-    }));
-  }
+  const WORDS = { yes: "In place", partly: "Partly in place", no: "Not in place", unsure: "Not sure", na: "Does not apply" };
 
-  function legend(words, used) {
-    return h("ul", { class: "legend", "aria-hidden": "true" },
-      used.map((a) => h("li", null, h("span", { class: `block is-${a}` }, icon(a)), words[a])));
-  }
+  /** A small window: lit, half lit or dark, like the ones in the building. */
+  const pane = (answer) => h("span", { class: `pane is-${answer || "open"}`, "aria-hidden": "true" });
+  const pill = (answer) => h("span", { class: `pill is-${answer}` }, icon(answer), WORDS[answer]);
+
+  /** The places to click, in order. */
+  const trail = (path) => h("ol", { class: "trail", "aria-label": "Where to click" }, path.map((p) => h("li", null, p)));
 
   function download(name, type, content) {
     const url = URL.createObjectURL(new Blob([content], { type }));
@@ -103,5 +91,5 @@
     }
   }
 
-  root.CheckUI = { h, icon, link, scale, areaRows, legend, download, copy };
+  root.CheckUI = { h, icon, link, scale, WORDS, pane, pill, trail, download, copy };
 })(globalThis);

@@ -8,11 +8,11 @@
         content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Nonprofit Cyber Health Check</title>
-  <meta name="description" content="A free cybersecurity self-check for small nonprofits. Fifteen plain questions, a score, and the fixes that matter most. No account, and answers stay on your device.">
-  <meta name="theme-color" content="#07363d">
+  <meta name="description" content="A free cybersecurity self-check for small nonprofits. Fifteen plain questions, a score, and a step-by-step guide for every fix. No account, and answers stay on your device.">
+  <meta name="theme-color" content="#062a31">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Nonprofit Cyber Health Check">
-  <meta property="og:description" content="Fifteen plain questions, a score, and the fixes that matter most. Free and private.">
+  <meta property="og:description" content="Fifteen plain questions, a score, and a step-by-step guide for every fix. Free and private.">
   <meta property="og:url" content="https://amendrinos.github.io/nonprofit-cyber-health-check/">
   <meta property="og:image" content="https://amendrinos.github.io/nonprofit-cyber-health-check/icons/share.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -20,7 +20,9 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/scene.css">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body>
   <svg hidden aria-hidden="true">
@@ -36,6 +38,17 @@
     <symbol id="i-print" viewBox="0 0 20 20"><path d="M6 7V3h8v4M6 14H3V7h14v7h-3M6 11.5h8V17H6z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 20 20"><path d="M7 7h9v10H7zM13 7V3H4v10h3"/></symbol>
     <symbol id="i-sheet" viewBox="0 0 20 20"><path d="M10 3v9m-4-4 4 4 4-4M4 13v4h12v-4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 20 20"><path d="M3.5 5h13v12h-13zM3.5 9h13M7 3v3.5M13 3v3.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4.3l2.8 1.7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 16V4m-5 5 5-5 5 5"/></symbol>
+    <symbol id="i-page" viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5zM8 9.5h5M8 13h5"/></symbol>
+    <symbol id="i-money" viewBox="0 0 20 20"><path d="M2.5 5h15v10h-15zM5.5 8v4M14.5 8v4"/><circle cx="10" cy="10" r="2"/></symbol>
+    <symbol id="i-account" viewBox="0 0 20 20"><circle cx="10" cy="6.5" r="3.2"/><path d="M3.5 17c.4-3.7 3-5.5 6.5-5.5s6.1 1.8 6.5 5.5"/></symbol>
+    <symbol id="i-files" viewBox="0 0 20 20"><path d="M4 9h12v8H4zM6.5 9V6.5a3.5 3.5 0 0 1 7 0V9M10 12v2"/></symbol>
+    <symbol id="i-clicked" viewBox="0 0 20 20"><path d="m8 8 8.5 3-3.7 1.8L11 16.5zM5.5 2.5l.7 2.3M2.5 5.5l2.3.7M9.5 3l-1 1.9"/></symbol>
+    <symbol id="i-device" viewBox="0 0 20 20"><path d="M4 4.5h12v8.5H4zM2 16h16"/></symbol>
+    <symbol id="i-breach" viewBox="0 0 20 20"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></symbol>
   </svg>
 
   <a class="skip" href="#main">Skip to content</a>
@@ -43,15 +56,26 @@
   <header class="top">
     <div class="wrap">
       <a class="brand" href="#home">
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M7 9h12v5H7zM21 9h4v5h-4zM7 18h5v5H7z"/><path class="hollow" d="M14 18h11v5H14z"/></svg>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path class="lit" d="M7 8h8v7H7zM17 8h8v7h-8zM7 17h8v7H7z"/><path class="dark" d="M17 17h8v7h-8z"/></svg>
         <span>Nonprofit Cyber Health Check</span>
       </a>
       <nav aria-label="Main">
         <a href="#sample">Sample report</a>
+        <a href="#kit">Templates</a>
         <a href="#about">About the score</a>
         <a class="hacked" href="#incident">Hacked right now?</a>
       </nav>
-      <a class="button primary" id="top-action" href="#check">Start the check</a>
+      <a class="button sun" id="top-action" href="#check" data-start>Start the check</a>
+      <details id="menu">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr">Menu</span></summary>
+        <ul>
+          <li><a href="#check" data-start>Start the check</a></li>
+          <li><a href="#sample">Sample report</a></li>
+          <li><a href="#kit">Templates</a></li>
+          <li><a href="#about">About the score</a></li>
+          <li><a href="#incident">Hacked right now?</a></li>
+        </ul>
+      </details>
     </div>
   </header>
 
@@ -61,39 +85,41 @@
   <main id="main" tabindex="-1">
 
     <!-- Home -->
-    <div class="view" id="view-home" data-title="">
-      <section class="hero">
+    <div class="view" id="view-home">
+      <section class="hero night">
         <div class="wrap">
           <div class="pitch">
             <h1>Find out how secure your nonprofit is</h1>
-            <p class="lead">Answer 15 plain questions. Get a score, the three fixes that matter most, and an action plan your board can read.</p>
+            <p class="lead">Fifteen plain questions. A score your board can understand. Then a guide for every fix, with the exact places to click.</p>
             <p class="actions">
-              <a class="button light big" id="home-start" href="#check">Start the check</a>
+              <a class="button sun big" id="home-start" href="#check" data-start>Start the check</a>
               <a class="button ghost big" href="#sample">See a sample report</a>
             </p>
-            <p class="facts">Free, with no account. About 10 minutes if you answer from what you know. Your answers stay on this device.</p>
+            <p class="small">Free, about 10 minutes, and no account. Your answers stay on this device.</p>
           </div>
-          <div class="paper" id="hero-report"></div>
+          <div class="stage" id="home-building"></div>
         </div>
+        <div class="street"><p class="wrap" id="home-caption"><strong>Every window is one protection.</strong> Point at one or tap it to see what it does.</p></div>
       </section>
 
       <section class="wrap band">
         <div class="heading">
-          <h2>Fifteen checks, in language anyone can answer</h2>
-          <p>Plain words, with technical terms explained. “Not sure” is always an answer, and the check tells you how to find out.</p>
+          <h2>From not knowing, to knowing what to do on Monday</h2>
         </div>
-        <div class="checks" id="home-checks"></div>
-        <p class="key"><span class="tag">Essential</span> marks the five basics. If one of these is missing, the rating is held back however high the score is.</p>
+        <ol class="how">
+          <li><div class="demo" id="how-ask" aria-hidden="true"></div><h3>Answer what you know</h3><p>Plain words, with every technical term explained. “Not sure” is always an answer, and you are told how to find out.</p></li>
+          <li><div class="demo" id="how-see" aria-hidden="true"></div><h3>See where you stand</h3><p>A score, a rating, and what would happen if a password were stolen or a fake invoice arrived today.</p></li>
+          <li><div class="demo" id="how-fix" aria-hidden="true"></div><h3>Fix one thing at a time</h3><p>Steps to tick off, written for the email and computers you use. Messages to staff and one-page rules are already written.</p></li>
+        </ol>
       </section>
 
       <section class="pale band">
         <div class="wrap">
-          <h2>What you leave with</h2>
-          <div class="three">
-            <div><h3>A score you can explain</h3><p>Every point is accounted for. You can see which answers earned it, which cost it, and how the rating was set.</p></div>
-            <div><h3>The next three jobs</h3><p>Each fix comes with steps, a time estimate, the likely cost and who should do it. The order is based on what protects you most.</p></div>
-            <div><h3>A plan people can own</h3><p>Give each fix a name and a date. Print it, save it as a PDF, download it as a spreadsheet, or paste a summary into an email.</p></div>
+          <div class="heading">
+            <h2>Four floors, fifteen checks</h2>
+            <p>The five marked essential are the wide windows. If one of those is dark, the rating is held back however high the score is.</p>
           </div>
+          <div class="checks" id="home-checks"></div>
         </div>
       </section>
 
@@ -101,7 +127,7 @@
         <div>
           <h2>Private, because the answers are sensitive</h2>
           <p>A list of your weak spots is exactly what an attacker would want. So there is no account, no cookies and no tracking. The check runs in your browser and saves only on this device. It has no code that sends your answers anywhere, and it tells the browser to block background connections.</p>
-          <p>Treat the report the same way. Share it with your board, your team and the people who help with your IT, and do not post it or pass it on more widely.</p>
+          <p>Treat the report the same way. Share it with your board, your team and the people who help with your IT, and nobody else.</p>
         </div>
         <div>
           <h2>Based on official guidance</h2>
@@ -111,22 +137,31 @@
         </div>
       </section>
 
-      <section class="closing">
+      <section class="alarm">
         <div class="wrap">
-          <h2>Set aside ten minutes and see where you stand</h2>
-          <a class="button light big" href="#check" data-start>Start the check</a>
+          <h2>Something wrong right now?</h2>
+          <p class="lead">Skip the check. Choose what happened and start with the first step.</p>
+          <ul class="situations" id="home-incidents"></ul>
+        </div>
+      </section>
+
+      <section class="closing night">
+        <div class="wrap">
+          <h2>Ten minutes from now, you could have a list and a first step</h2>
+          <a class="button sun big" href="#check" data-start>Start the check</a>
         </div>
       </section>
     </div>
 
-    <!-- Questions -->
-    <div class="view" id="view-check" data-title="Questions" hidden></div>
-
-    <!-- Report, also used for the sample -->
-    <div class="view" id="view-report" data-title="Your report" hidden></div>
+    <!-- Drawn by the scripts in js/ -->
+    <div class="view" id="view-check" hidden></div>
+    <div class="view" id="view-report" hidden></div>
+    <div class="view" id="view-guide" hidden></div>
+    <div class="view" id="view-kit" hidden></div>
+    <div class="view" id="view-incident" hidden></div>
 
     <!-- About -->
-    <div class="view" id="view-about" data-title="About the score" hidden>
+    <div class="view" id="view-about" hidden>
       <div class="wrap page">
         <h1>About the score</h1>
         <p class="lead">The score is a way to decide what to do next. It is not a grade, a certificate or a prediction.</p>
@@ -135,11 +170,14 @@
           <section>
             <h2>How points work</h2>
             <p>The 15 questions share 100 points. The more a gap exposes you, the more points it carries. “Yes” earns all of them, the middle answer earns half, and “No” or “Not sure” earns none. If a question does not apply, it is left out and the rest are scaled to 100.</p>
+            <ul class="legend" id="about-legend"></ul>
             <h2>How the rating is set</h2>
             <div class="tablewrap"><table id="bands-table"><thead><tr><th scope="col">Rating</th><th scope="col">Score</th></tr></thead><tbody></tbody></table></div>
             <p>Five questions are essentials. If any of them is missing, the rating cannot go above Getting there. If any is only half done, it cannot go above Solid. A high score should never hide an open front door.</p>
             <h2>How fixes are ranked</h2>
-            <p>Fixes are ordered by the points you would gain, with essentials counted one and a half times. When two are equal, the quicker job comes first.</p>
+            <p>Fixes are ordered by the points you would gain, with essentials counted one and a half times. When two are equal, the quicker job comes first. Marking a fix as done turns its answer to “Yes”, so the score follows.</p>
+            <h2>How “What would happen if” works</h2>
+            <p>Each of the six situations has one or two main protections. If a main one is missing, or you are not sure, the report says Exposed. If a main one is only partly there, or another protection is not in place, it says Some gaps. It says Covered only when all of them are in place.</p>
           </section>
           <section>
             <h2>What it cannot tell you</h2>
@@ -149,6 +187,8 @@
               <li>It covers the basics for a small organization. If you hold health records, card numbers or children’s data, you probably have legal duties that go further.</li>
               <li>Costs and times are estimates for a team of about ten people.</li>
             </ul>
+            <h2>About the guides</h2>
+            <p>The steps follow the official instructions from Google, Microsoft, Apple and others. Companies move their menus, so if a screen looks different, use the official guide linked beside the steps.</p>
             <h2>What happens to your answers</h2>
             <p>They are saved in this browser until you delete them, so anyone who can use this browser can see them. On a shared computer, delete them when you finish. The site is hosted by GitHub, which can see that a visit happened, as any web host can, but is never sent your answers.</p>
             <h2>Who made it</h2>
@@ -164,32 +204,15 @@
         </section>
       </div>
     </div>
-
-    <!-- Incident -->
-    <div class="view" id="view-incident" data-title="Hacked right now?" hidden>
-      <div class="wrap page narrow">
-        <h1>If you have been hacked right now</h1>
-        <p class="lead">Do these in order. Call people rather than emailing them, in case someone is reading your email.</p>
-        <ol class="urgent">
-          <li><h2>If money was sent, call your bank</h2><p>Use the number on your card or statement. Ask for the fraud team and for the payment to be recalled. Minutes matter.</p></li>
-          <li><h2>Disconnect the device, but leave it switched on</h2><p>Unplug the network cable or turn off Wi-Fi. Turn it off only if you cannot disconnect it. Do not delete or wipe anything, because the evidence may be needed.</p></li>
-          <li><h2>Change passwords from a different device</h2><p>Start with email, then the bank, then anything that shares the same password. Turn on a second sign-in step and sign out all other sessions. Look in your email settings for forwarding rules you did not create.</p></li>
-          <li><h2>Call your IT helper and your insurer</h2><p>If you have cyber insurance, call before you hire anyone. The policy may say who to use.</p></li>
-          <li><h2>Report it</h2>
-            <p>File a report with the FBI at <a href="https://www.ic3.gov/" rel="noopener noreferrer" target="_blank">ic3.gov</a>. You can also report it to <a href="https://www.cisa.gov/report" rel="noopener noreferrer" target="_blank">CISA</a> or call <a href="tel:+18447292472">1-844-729-2472</a>. Tell your local police too if money or records were stolen.</p></li>
-          <li><h2>Find out who you have to tell</h2><p>Every state has a law about notifying people when their information is exposed. The FTC’s <a href="https://www.ftc.gov/business-guidance/resources/data-breach-response-guide-business" rel="noopener noreferrer" target="_blank">Data Breach Response guide</a> explains where to start. Speak to a lawyer before you send notices.</p></li>
-        </ol>
-        <p>If files are locked and there is a ransom note, follow CISA’s <a href="https://www.cisa.gov/stopransomware/ive-been-hit-ransomware" rel="noopener noreferrer" target="_blank">ransomware checklist</a>.</p>
-      </div>
-    </div>
   </main>
 
   <footer class="foot">
     <div class="wrap">
       <p><strong>Nonprofit Cyber Health Check</strong><br>Free and open source. An independent project, not affiliated with or endorsed by CISA or any other agency. General information, not professional advice.</p>
       <ul>
-        <li><a href="#check">Start the check</a></li>
+        <li><a href="#check" data-start>Start the check</a></li>
         <li><a href="#sample">Sample report</a></li>
+        <li><a href="#kit">Templates</a></li>
         <li><a href="#about">About the score</a></li>
         <li><a href="#incident">Hacked right now?</a></li>
       </ul>
@@ -198,11 +221,21 @@
 
   <p id="live" class="sr" role="status"></p>
 
+  <script src="js/playbooks.js"></script>
   <script src="js/content.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="js/incidents.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/guide.js"></script>
   <script src="js/report.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/screen-check.js"></script>
+  <script src="js/screen-guide.js"></script>
+  <script src="js/screen-report.js"></script>
+  <script src="js/screen-pages.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

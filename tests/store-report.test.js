@@ -15,7 +15,7 @@ const memory = () => {
 
 test("a saved state comes back the same", () => {
   const s = store.open(memory(), QUESTIONS, engine);
-  const state = { v: 1, org: "Test Pantry", answers: complete, finished: "2026-12-28", plan: { backups: { owner: "Sam", due: "2027-01-05", status: "doing" } }, history: [{ date: "2026-12-28", score: 100 }] };
+  const state = { v: 1, org: "Test Pantry", answers: complete, finished: "2026-12-28", setup: { mail: "google", devices: ["windows", "mac"], asked: true }, plan: { backups: { owner: "Sam", due: "2027-01-05", steps: ["list"], was: "no", doneOn: "2026-12-30" } }, history: [{ date: "2026-12-28", score: 100 }] };
   assert.equal(s.save(state), true);
   assert.deepEqual(s.load(), state);
   s.clear();
@@ -37,15 +37,30 @@ test("tampered data is dropped field by field", () => {
   assert.deepEqual(clean({ v: 99, org: "x" }), store.empty());
   const s = clean({
     v: 1, org: "A\u0000B".padEnd(500, "x"), answers: { updates: "yes", evil: "yes" }, finished: "2026-12-28",
-    plan: { updates: { owner: 5, due: "2026-02-31", status: "hacked" }, constructor: { owner: "x" } },
+    setup: { mail: "aol", devices: ["mac", "toaster"], asked: "yes" },
+    plan: { updates: { owner: 5, due: "2026-02-31", steps: ["nope", 7], was: "evil", doneOn: "soon" }, constructor: { owner: "x" } },
     history: [{ date: "2026-12-28", score: 1e9 }, { date: "nope", score: 5 }, { date: "2026-01-02", score: 40, extra: 1 }],
   });
   assert.equal(s.org.length, store.LIMITS.org);
   assert.ok(s.org.startsWith("A B"));
   assert.deepEqual(s.answers, { updates: "yes" });
   assert.equal(s.finished, "", "not finished unless every question is answered");
-  assert.deepEqual(s.plan, { updates: { owner: "", due: "", status: "todo" } });
+  assert.deepEqual(s.plan, { updates: store.emptyPlan() });
+  assert.deepEqual(s.setup, { mail: "", devices: ["mac"], asked: false });
   assert.deepEqual(s.history, [{ date: "2026-01-02", score: 40 }]);
+});
+
+test("answers saved by version 1 still open", () => {
+  const s = clean({ v: 1, org: "Old", answers: complete, finished: "2026-12-30", plan: { backups: { owner: "Sam", due: "", status: "done" } }, history: [] });
+  assert.equal(s.finished, "2026-12-30");
+  assert.deepEqual(s.plan.backups, { ...store.emptyPlan(), owner: "Sam" });
+  assert.equal(s.setup.asked, false);
+});
+
+test("a fix is only marked done while its answer is yes", () => {
+  const plan = { backups: { ...store.emptyPlan(), was: "no", doneOn: "2026-12-30" } };
+  assert.equal(clean({ v: 1, answers: complete, plan }).plan.backups.doneOn, "2026-12-30");
+  assert.equal(clean({ v: 1, answers: { ...complete, backups: "partly" }, plan }).plan.backups.doneOn, "");
 });
 
 test("dates: real days only, and today uses the local clock", () => {
@@ -83,10 +98,11 @@ test("the summary reads well with one gap and with none", () => {
 });
 
 test("the spreadsheet has one row per fix and neutralizes formulas", () => {
-  const plan = { "mfa-email": { owner: '=HYPERLINK("http://x")', due: "", status: "done" } };
-  const csv = report.planCsv({ result, questions: QUESTIONS, plan });
+  const plan = { "mfa-email": { owner: '=HYPERLINK("http://x")', due: "", steps: [] } };
+  const csv = report.planCsv({ result, questions: QUESTIONS, plan, steps: (q) => q.fix.steps, ticked: () => 2 });
   assert.ok(csv.startsWith("\ufeff"));
   assert.ok(csv.includes(`"'=HYPERLINK(""http://x"")"`));
+  assert.match(csv, /"2 of 6 steps done"/);
   assert.equal(csv.split("\r\n").length, result.fixes.length + 2);
   for (const s of ["=1", "+1", "-1", "@x", " =1", "\t=1"]) assert.ok(report.cell(s).startsWith(`"'`), s);
   assert.equal(report.cell("Sam"), '"Sam"');
@@ -106,4 +122,19 @@ test("unknowns become a message with the question and how to check", () => {
   assert.match(text, /2\. Are your important files/);
   const all = engine.assess(AREAS, QUESTIONS, Object.fromEntries(QUESTIONS.map((q) => [q.id, "unsure"])));
   assert.match(report.verdict(all), /not sure about 15 questions/);
+});
+
+test("calendar dates are all-day entries with safe, folded lines", () => {
+  const ics = report.calendar({ stamp: "20261231T120000Z", items: [{ id: "backups", title: "Back up; test, repeat", due: "2026-12-31", owner: "Zoë\nBEGIN:VEVENT", time: "2 to 4 hours, then 30 minutes for each test that you carry out over the year" }] });
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n") && ics.endsWith("END:VCALENDAR\r\n"));
+  assert.match(ics, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101/);
+  assert.ok(ics.includes("SUMMARY:Finish: Back up\\; test\\, repeat"));
+  assert.equal(ics.split("\r\n").filter((l) => l === "BEGIN:VEVENT").length, 1);
+  for (const line of ics.split("\r\n")) assert.ok(Buffer.byteLength(line) <= 75, line);
+});
+
+test("a template takes the organization’s name as plain text", () => {
+  const doc = { body: ["{org} says hello to {org}.", "# Who to call", "- One", "- Two", "[ ] Do it", "Bank: ____"] };
+  assert.equal(report.kitText(doc, "A $& B"), "A $& B says hello to A $& B.\n\nWHO TO CALL\n• One\n• Two\n\n☐ Do it\n\nBank: ______________");
+  assert.match(report.kitText(doc, " "), /^Our organization says hello to our organization\./);
 });

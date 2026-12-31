@@ -1,0 +1,64 @@
+/* The building. Colours are fixed: it is dusk in both themes. */
+.building { display: block; width: 100%; height: auto; overflow: visible; }
+.building .far { fill: #0c444b; }
+.building .trunk { fill: #0a2b30; }
+.building .leaf { fill: #0f5450; }
+.building .leaf-lit { fill: #1c6d62; }
+.building .wall-a { stop-color: #c4623f; }
+.building .wall-b { stop-color: #a34a31; }
+.building .wall-flat { fill: #b85a3b; }
+.building .wall-dark { fill: #8b3d29; }
+.building .course { stroke: #7d331f; stroke-opacity: .22; stroke-width: 1.5; fill: none; }
+.building .cap { fill: #f3dfc4; }
+.building .band-line { fill: #f3dfc4; fill-opacity: .55; }
+.building .door-top { fill: #5d2718; }
+.building .post { stroke: #06262b; stroke-width: 5; fill: none; }
+.building .sign { fill: #06262b; }
+.building .sign-text { fill: #ffe3a6; font: 700 18px "Public Sans", sans-serif; letter-spacing: .06em; }
+.building .frame { fill: #f3dfc4; }
+.building .sill { fill: #f3dfc4; }
+.building .glass { fill: #0a2f36; }
+.building .glow-a { stop-color: #fff0c2; }
+.building .glow-b { stop-color: #ffbf52; }
+.building .light { opacity: 0; transition: opacity .7s ease; }
+.building .room .thing { fill: #071f24; stroke: none; transition: fill .7s ease; }
+.building .room .line, .building .room .hung { stroke: #071f24; stroke-width: 3; transition: stroke .7s ease; }
+.building .room .line { fill: none; }
+.building .room .hung { stroke-width: 1.5; }
+.building .room .chalk { stroke: #0a2f36; stroke-width: 2.5; fill: none; }
+.building .blind { fill: #134a52; opacity: 0; transition: opacity .5s ease; }
+.building .slats { stroke: #0a2f36; stroke-width: 1.4; opacity: 0; transition: opacity .5s ease; }
+.building .shine { fill: #fff; opacity: .05; }
+.building .mullion { stroke: #f3dfc4; stroke-width: 4; fill: none; }
+.building .is-yes .light, .building .is-partly .light, .building .is-na .light { opacity: 1; }
+.building .is-na .light { opacity: .35; }
+.building :is(.is-yes, .is-partly) .thing { fill: #a65f1c; }
+.building :is(.is-yes, .is-partly) :is(.line, .hung) { stroke: #a65f1c; }
+.building :is(.is-yes, .is-partly) .chalk { stroke: #ffe3a6; }
+.building .is-partly :is(.blind, .slats) { opacity: 1; }
+.building .ring { fill: none; stroke: transparent; stroke-width: 4; }
+.building .focus .ring { stroke: #fff; }
+.building .door-glass { fill: #ffcf73; }
+.building .awning { fill: #0f5450; }
+.building .street { fill: #06262b; }
+.building .kerb { fill: #1b5c62; }
+.building .lamp-head { fill: #06262b; }
+.building .beam { fill: #ffdf9a; opacity: .13; }
+.building .bench { stroke: #06262b; stroke-width: 4; fill: none; }
+.building .mark circle { fill: #fff; stroke: #06262b; stroke-width: 2; }
+.building .mark path { fill: none; stroke: #06262b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.building .is-yes .mark circle { fill: #0b7378; stroke: #fff; } .building .is-yes .mark path { stroke: #fff; }
+.building .is-partly .mark circle { fill: #ffd27a; stroke: #fff; }
+.building .is-no .mark circle { fill: #c62f1c; stroke: #fff; } .building .is-no .mark path { stroke: #fff; }
+
+/* One room on its own: the light comes up as steps are ticked. */
+.building.room-only { --light: 0; }
+.building.room-only .light { opacity: calc(var(--light) * .92 + .06); }
+.building.room-only .shine { opacity: .08; }
+.building.room-only .blind { opacity: 0; }
+.building.room-only.full .light { opacity: 1; }
+.building.room-only .thing { fill: color-mix(in srgb, #a65f1c calc(var(--light) * 100%), #071f24); }
+.building.room-only :is(.line, .hung) { stroke: color-mix(in srgb, #a65f1c calc(var(--light) * 100%), #071f24); }
+.hero .win:hover .ring { stroke: #fff; }
+@media (prefers-reduced-motion: reduce) { .building * { transition: none !important; } }
+@media (forced-colors: active) { .building { forced-color-adjust: none; } }

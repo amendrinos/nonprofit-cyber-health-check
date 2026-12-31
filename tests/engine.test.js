@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { AREAS, QUESTIONS } = require("../js/content.js");
-const { assess, cleanAnswers, isComplete, BANDS } = require("../js/engine.js");
+const { AREAS, QUESTIONS, THREATS } = require("../js/content.js");
+const { assess, cleanAnswers, isComplete, exposure, BANDS } = require("../js/engine.js");
 
 const all = (value, changes = {}) => ({ ...Object.fromEntries(QUESTIONS.map((q) => [q.id, value])), ...changes });
 const run = (answers) => assess(AREAS, QUESTIONS, answers);
@@ -101,4 +101,20 @@ test("junk answers are dropped, including inherited names", () => {
 test("many unknowns are flagged at four", () => {
   assert.equal(run(all("yes", { data: "unsure", owner: "unsure", plan: "unsure" })).manyUnsure, false);
   assert.equal(run(all("yes", { data: "unsure", owner: "unsure", plan: "unsure", dmarc: "unsure" })).manyUnsure, true);
+});
+
+test("a threat is open without its main protection, has gaps without the rest, and is covered with all of it", () => {
+  const level = (answers, id) => exposure(THREATS, answers).find((x) => x.id === id).level;
+  for (const t of THREATS) {
+    assert.equal(level(all("yes"), t.id), "covered", t.id);
+    assert.equal(level(all("no"), t.id), "open", t.id);
+    assert.equal(level(all("partly"), t.id), "gaps", t.id);
+    for (const value of ["no", "unsure"]) assert.equal(level(all("yes", { [t.main[0]]: value }), t.id), "open", t.id);
+    if (t.also.length) assert.equal(level(all("yes", { [t.also[0]]: "no" }), t.id), "gaps", t.id);
+  }
+});
+
+test("a protection that does not apply does not leave a gap", () => {
+  const answers = all("yes", { admin: "na", network: "na", dmarc: "na" });
+  for (const x of exposure(THREATS, answers)) assert.equal(x.level, "covered", x.id);
 });
